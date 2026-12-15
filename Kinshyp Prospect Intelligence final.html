@@ -1,0 +1,2143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kinshyp — Prospect Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0c10;--sur:#111318;--sur2:#181c24;--bor:#1f2530;--acc:#00e5a0;--acc2:#0077ff;--warn:#ff6b35;--pur:#c080ff;--txt:#e8edf5;--mut:#5a6478;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--txt);font-family:'DM Mono',monospace;min-height:100vh;padding:24px 18px;}
+/* HEADER */
+.hdr{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:28px;flex-wrap:wrap;gap:10px;}
+.brand-lbl{font-size:10px;letter-spacing:4px;color:var(--mut);text-transform:uppercase;margin-bottom:3px;}
+.brand-ttl{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;letter-spacing:-.5px;}
+.brand-ttl span{color:var(--acc);}
+.status-bar{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--mut);padding:6px 12px;background:var(--sur);border:1px solid var(--bor);border-radius:6px;}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--mut);}
+.dot.on{background:var(--acc);animation:pulse 1.5s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+/* TABS */
+.tabs{display:flex;gap:3px;margin-bottom:20px;border-bottom:1px solid var(--bor);}
+.tab{font-family:'Syne',sans-serif;font-size:11px;font-weight:700;padding:7px 16px;border-radius:6px 6px 0 0;cursor:pointer;color:var(--mut);background:transparent;border:1px solid transparent;border-bottom:none;transition:all .2s;text-transform:uppercase;letter-spacing:.5px;}
+.tab.on{color:var(--acc);background:var(--sur);border-color:var(--bor);border-bottom-color:var(--sur);}
+.pnl{display:none;}.pnl.on{display:block;}
+/* FORM */
+.controls{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;margin-bottom:14px;align-items:end;}
+.cg{display:flex;flex-direction:column;gap:5px;}
+label{font-size:10px;letter-spacing:2px;color:var(--mut);text-transform:uppercase;}
+select,input,textarea{background:var(--sur);border:1px solid var(--bor);color:var(--txt);font-family:'DM Mono',monospace;font-size:12px;padding:8px 12px;border-radius:6px;outline:none;transition:border-color .2s;width:100%;}
+select:focus,input:focus,textarea:focus{border-color:var(--acc);}
+select option{background:var(--sur2);}
+textarea{resize:vertical;min-height:60px;line-height:1.6;}
+.scan-btn{background:var(--acc);color:#000;border:none;font-family:'Syne',sans-serif;font-weight:800;font-size:12px;padding:9px 20px;border-radius:6px;cursor:pointer;letter-spacing:1px;text-transform:uppercase;transition:all .2s;white-space:nowrap;}
+.scan-btn:hover{background:#00ffb3;transform:translateY(-1px);}
+.scan-btn:disabled{background:var(--mut);color:var(--sur);cursor:not-allowed;transform:none;}
+/* SAVED BANNER */
+.saved-banner{display:none;align-items:center;justify-content:space-between;gap:8px;background:#0a1f0f;border:1px solid #1a4a2a;border-radius:6px;padding:8px 13px;margin-bottom:12px;flex-wrap:wrap;}
+.saved-meta{font-size:11px;color:#5a8a6a;}
+.clear-btn{font-size:10px;padding:3px 9px;background:transparent;border:1px solid #1a4a2a;color:#5a8a6a;border-radius:4px;cursor:pointer;font-family:'DM Mono',monospace;transition:all .15s;}
+.clear-btn:hover{border-color:var(--warn);color:var(--warn);}
+/* DISCLAIMER */
+.disc{background:#1a1200;border:1px solid #3a2800;border-left:3px solid var(--warn);border-radius:6px;padding:10px 13px;margin-bottom:14px;font-size:11px;color:#a08040;line-height:1.6;}
+.disc strong{color:var(--warn);}
+/* LOG */
+.log{background:var(--sur);border:1px solid var(--bor);border-radius:6px;padding:12px;margin-bottom:14px;height:90px;overflow-y:auto;display:none;}
+.log.on{display:block;}
+.ll{font-size:11px;color:var(--mut);line-height:1.8;animation:fi .3s ease;}
+.ll.ok{color:var(--acc);}.ll.info{color:var(--acc2);}.ll.warn{color:var(--warn);}
+@keyframes fi{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+/* CONSOLE */
+.con-toggle{display:inline-flex;align-items:center;gap:5px;font-size:10px;color:var(--mut);background:var(--sur);border:1px solid var(--bor);padding:4px 10px;border-radius:4px;cursor:pointer;margin-bottom:8px;}
+.con-toggle:hover{border-color:var(--acc2);color:var(--acc2);}
+.con-body{background:#060810;border:1px solid var(--bor);border-radius:6px;padding:10px;margin-bottom:14px;max-height:160px;overflow-y:auto;display:none;font-size:10px;color:#4a6a8a;line-height:1.7;white-space:pre-wrap;word-break:break-all;}
+.con-body.on{display:block;}
+/* LOADING */
+.loading{text-align:center;padding:50px 20px;display:none;}
+.loading.on{display:block;}
+.spinner{width:32px;height:32px;border:2px solid var(--bor);border-top-color:var(--acc);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 12px;}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* RESULTS */
+.res-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px;}
+.res-count{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--mut);}
+.res-count span{color:var(--acc);}
+.btn-row{display:flex;gap:7px;}
+.sm-btn{background:transparent;border:1px solid var(--bor);color:var(--mut);font-family:'DM Mono',monospace;font-size:11px;padding:5px 12px;border-radius:5px;cursor:pointer;transition:all .15s;}
+.sm-btn:hover{border-color:var(--acc);color:var(--acc);}
+.sm-btn.grn{background:#0d2a1a;border-color:#1a4a2a;color:var(--acc);}
+.sm-btn.grn:hover{background:#1a4a2a;}
+/* CARDS */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:13px;}
+.card{background:var(--sur);border:1px solid var(--bor);border-radius:10px;padding:17px;transition:all .25s;animation:ci .4s ease both;position:relative;overflow:hidden;}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--acc),var(--acc2));opacity:0;transition:opacity .2s;}
+.card:hover{border-color:#2a3040;transform:translateY(-2px);}
+.card:hover::before{opacity:1;}
+@keyframes ci{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.card-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:11px;}
+.co-name{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;}
+.badge{font-size:10px;font-weight:600;padding:2px 8px;border-radius:20px;white-space:nowrap;}
+.b-hi{background:#0d2a1a;color:var(--acc);border:1px solid #1a4a2a;}
+.b-md{background:#1a1a00;color:#e0c000;border:1px solid #3a3a00;}
+.tags{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:11px;}
+.tag{font-size:10px;padding:2px 7px;border-radius:4px;}
+.t-cat{background:#0d1828;color:#4da6ff;border:1px solid #1a3050;}
+.t-mkt{background:#0d1f17;color:var(--acc);border:1px solid #1a3a28;}
+.t-stg{background:#1f1020;color:var(--pur);border:1px solid #3a1a50;}
+.t-saas{background:#0d1020;color:#8888ff;border:1px solid #2a2a60;}
+.info2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:11px;}
+.ii{display:flex;flex-direction:column;gap:2px;}
+.il{font-size:9px;letter-spacing:2px;color:var(--mut);text-transform:uppercase;}
+.iv{font-size:12px;color:var(--txt);}
+/* INTENT CALLOUT */
+.intent-box{background:#0d2010;border:1px solid #1a5a2a;border-left:3px solid var(--acc);border-radius:6px;padding:8px 11px;margin-bottom:11px;font-size:11px;color:#7ad4a0;line-height:1.6;}
+.intent-box strong{color:var(--acc);font-family:'Syne',sans-serif;}
+/* SIGNAL ROW */
+.sig-row{background:var(--sur2);border-radius:6px;padding:9px 11px;margin-bottom:11px;font-size:11px;color:#8a9ab5;line-height:1.6;border-left:2px solid var(--acc2);}
+.sig-row strong{color:var(--acc2);}
+.date-badge{display:inline-block;margin-left:7px;font-size:9px;padding:2px 7px;border-radius:3px;font-weight:700;vertical-align:middle;}
+.db-fresh{background:#0d2a1a;color:var(--acc);border:1px solid #1a4a2a;}
+.db-stale{background:#2a0000;color:#ff4444;border:1px solid #5a0000;}
+.db-unk{background:#2a1000;color:var(--warn);border:1px solid #5a2000;}
+.src-link{display:inline-flex;align-items:center;gap:4px;font-size:10px;color:var(--acc2);text-decoration:none;padding:3px 8px;background:#0d1828;border:1px solid #1a3050;border-radius:4px;margin-top:6px;transition:all .15s;}
+.src-link:hover{background:#1a3050;}
+/* CONTACT BOX */
+.cbox{background:var(--sur2);border:1px solid var(--bor);border-radius:6px;padding:9px 11px;margin-bottom:11px;}
+.cn{font-family:'Syne',sans-serif;font-size:13px;font-weight:600;color:var(--txt);margin-bottom:1px;}
+.ct{font-size:11px;color:var(--mut);margin-bottom:7px;}
+.clinks{display:flex;gap:6px;flex-wrap:wrap;}
+.cl{font-size:10px;padding:3px 9px;border-radius:4px;text-decoration:none;transition:all .15s;cursor:pointer;display:inline-block;}
+.cl-li{color:#4da6ff;background:#0d1828;border:1px solid #1a3050;}
+.cl-li:hover{background:#1a3050;}
+.cl-lu{color:var(--acc);background:#0d1f17;border:1px solid #1a3a28;}
+.cl-lu:hover{background:#1a3a28;}
+.cl-em{color:var(--pur);background:#1f1020;border:1px solid #3a1a50;}
+.cl-em:hover{background:#3a1a50;}
+/* REGIONAL CONTACTS */
+.rc-toggle{display:flex;align-items:center;justify-content:space-between;cursor:pointer;padding:6px 10px;background:var(--sur2);border:1px solid var(--bor);border-radius:5px;font-size:11px;color:var(--mut);margin-bottom:11px;}
+.rc-toggle:hover{border-color:var(--acc2);}
+.rc-lbl{font-family:'Syne',sans-serif;font-weight:600;font-size:11px;color:var(--acc2);}
+.rc-cnt{font-size:10px;background:#0d1828;color:#4da6ff;border:1px solid #1a3050;padding:1px 7px;border-radius:10px;}
+.rc-arr{transition:transform .2s;font-size:10px;}
+.rc-list{display:none;flex-direction:column;gap:5px;margin-bottom:11px;}
+.rc-list.on{display:flex;}
+.rc-row{background:var(--sur);border:1px solid var(--bor);border-radius:5px;padding:7px 9px;display:flex;align-items:flex-start;gap:9px;}
+.rcb{font-size:9px;padding:2px 6px;border-radius:3px;white-space:nowrap;margin-top:1px;flex-shrink:0;}
+.rcb-us{background:#1a1a00;color:#e0c000;border:1px solid #3a3a00;}
+.rcb-emea{background:#0d1828;color:#4da6ff;border:1px solid #1a3050;}
+.rcb-apac{background:#0d2a1a;color:var(--acc);border:1px solid #1a4a2a;}
+.rcb-gcc{background:#1f1020;color:var(--pur);border:1px solid #3a1a50;}
+.rcb-india{background:#1a1000;color:#ff9944;border:1px solid #3a2200;}
+.rcb-sea{background:#001a1a;color:#00d4d4;border:1px solid #003a3a;}
+.rc-info{flex:1;min-width:0;}
+.rc-name{font-family:'Syne',sans-serif;font-size:12px;font-weight:600;color:var(--txt);}
+.rc-title{font-size:10px;color:var(--mut);margin-bottom:4px;}
+.rc-note{font-size:10px;color:#5a7a6a;font-style:italic;margin-bottom:4px;}
+/* CARD FOOTER */
+.card-foot{display:flex;gap:6px;flex-wrap:wrap;}
+.ab{flex:1;min-width:65px;background:transparent;border:1px solid var(--bor);color:var(--mut);font-family:'DM Mono',monospace;font-size:10px;padding:6px 7px;border-radius:5px;cursor:pointer;text-align:center;transition:all .15s;text-decoration:none;display:inline-block;}
+.ab:hover{border-color:var(--acc);color:var(--acc);}
+.ab-grn{background:#0d2a1a;border-color:#1a4a2a;color:var(--acc);}
+.ab-grn:hover{background:#1a4a2a;}
+.ab-pur{background:#1f1020;border-color:#3a1a50;color:var(--pur);}
+.ab-pur:hover{background:#3a1a50;}
+/* EMPTY */
+.empty{text-align:center;padding:60px 20px;color:var(--mut);}
+.empty-icon{font-size:32px;margin-bottom:12px;opacity:.3;}
+.empty-ttl{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;margin-bottom:6px;color:#3a4458;}
+.empty-sub{font-size:12px;line-height:1.7;}
+/* OUTREACH */
+.or-panel{background:var(--sur);border:1px solid var(--bor);border-radius:10px;padding:20px;margin-bottom:18px;}
+.or-ttl{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;margin-bottom:5px;}
+.or-sub{font-size:11px;color:var(--mut);margin-bottom:16px;line-height:1.6;}
+.or-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-bottom:14px;}
+.psl{background:var(--sur2);border:1px solid var(--bor);border-radius:6px;padding:10px;max-height:200px;overflow-y:auto;}
+.psi{display:flex;align-items:center;gap:9px;padding:5px 0;border-bottom:1px solid var(--bor);cursor:pointer;}
+.psi:last-child{border-bottom:none;}
+.psi input[type=checkbox]{accent-color:var(--acc);width:13px;height:13px;}
+.psl-lbl{font-size:12px;flex:1;}
+.psl-lbl span{font-size:10px;color:var(--mut);display:block;}
+.or-opts{display:flex;flex-direction:column;gap:9px;}
+.ch-tog{display:flex;gap:7px;}
+.cht{flex:1;padding:7px;border:1px solid var(--bor);border-radius:5px;text-align:center;font-size:11px;cursor:pointer;color:var(--mut);transition:all .15s;background:transparent;}
+.cht.on{border-color:var(--acc);color:var(--acc);background:#0d1f17;}
+.cht.on.li{border-color:#4da6ff;color:#4da6ff;background:#0d1828;}
+.tone-row{display:flex;gap:5px;flex-wrap:wrap;}
+.tb{font-size:10px;padding:4px 9px;border:1px solid var(--bor);border-radius:4px;cursor:pointer;color:var(--mut);background:transparent;transition:all .15s;}
+.tb.on{border-color:var(--pur);color:var(--pur);background:#1f1020;}
+.gen-btn{width:100%;background:var(--acc);color:#000;border:none;font-family:'Syne',sans-serif;font-weight:800;font-size:13px;padding:11px;border-radius:7px;cursor:pointer;letter-spacing:1px;text-transform:uppercase;transition:all .2s;margin-top:5px;}
+.gen-btn:hover{background:#00ffb3;}
+.gen-btn:disabled{background:var(--mut);color:var(--sur);cursor:not-allowed;}
+/* OUTREACH CARDS */
+.or-card{background:var(--sur2);border:1px solid var(--bor);border-radius:8px;padding:14px;margin-bottom:12px;animation:ci .3s ease;}
+.or-ch{display:flex;justify-content:space-between;align-items:center;margin-bottom:11px;}
+.or-co{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;}
+.oc-badge{font-size:10px;padding:2px 8px;border-radius:4px;}
+.oc-em{background:#1f1020;color:var(--pur);border:1px solid #3a1a50;}
+.oc-li{background:#0d1828;color:#4da6ff;border:1px solid #1a3050;}
+.msg-tabs{display:flex;gap:4px;margin-bottom:9px;}
+.mt{font-size:10px;padding:3px 9px;border:1px solid var(--bor);border-radius:4px;cursor:pointer;color:var(--mut);background:transparent;transition:all .15s;}
+.mt.on{border-color:var(--acc);color:var(--acc);background:#0d1f17;}
+.mc{display:none;}.mc.on{display:block;}
+.subj{font-size:11px;color:var(--mut);margin-bottom:5px;padding:4px 8px;background:var(--sur);border-radius:4px;border:1px solid var(--bor);}
+.subj strong{color:var(--acc2);}
+.mbody{font-size:12px;color:var(--txt);line-height:1.7;white-space:pre-wrap;background:var(--sur);padding:11px;border-radius:5px;border:1px solid var(--bor);}
+.msg-acts{display:flex;gap:6px;margin-top:8px;}
+.copy-btn{font-size:10px;padding:4px 11px;background:transparent;border:1px solid var(--bor);color:var(--mut);border-radius:4px;cursor:pointer;font-family:'DM Mono',monospace;transition:all .15s;}
+.copy-btn:hover{border-color:var(--acc);color:var(--acc);}
+.copy-btn.done{border-color:var(--acc);color:var(--acc);}
+/* FACTORS */
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:11px;margin-top:14px;}
+.fc{background:var(--sur);border:1px solid var(--bor);border-radius:8px;padding:13px;}
+.fi{font-size:17px;margin-bottom:6px;}
+.ft{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;margin-bottom:4px;}
+.fd{font-size:11px;color:var(--mut);line-height:1.6;}
+.fw{font-size:10px;margin-top:5px;padding:2px 7px;border-radius:3px;display:inline-block;}
+.fw-h{background:#0d2a1a;color:var(--acc);border:1px solid #1a4a2a;}
+.fw-m{background:#1a1a00;color:#e0c000;border:1px solid #3a3a00;}
+@media(max-width:600px){.controls{grid-template-columns:1fr;}.grid{grid-template-columns:1fr;}.info2{grid-template-columns:1fr;}.or-grid{grid-template-columns:1fr;}}
+/* WATCHLIST */
+.wl-intro{font-size:11px;color:var(--mut);line-height:1.7;margin-bottom:16px;padding:10px 13px;background:var(--sur);border:1px solid var(--bor);border-radius:6px;}
+.wl-intro strong{color:var(--acc);}
+.wl-input-row{display:flex;gap:8px;margin-bottom:10px;}
+.wl-input{flex:1;background:var(--sur);border:1px solid var(--bor);color:var(--txt);font-family:'DM Mono',monospace;font-size:12px;padding:8px 12px;border-radius:6px;outline:none;transition:border-color .2s;}
+.wl-input:focus{border-color:var(--acc);}
+.wl-add-btn{background:var(--sur2);border:1px solid var(--bor);color:var(--acc);font-family:'DM Mono',monospace;font-size:12px;padding:8px 16px;border-radius:6px;cursor:pointer;white-space:nowrap;transition:all .15s;}
+.wl-add-btn:hover{border-color:var(--acc);background:#0d2a1a;}
+.wl-queue{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:16px;min-height:36px;}
+.wl-chip{display:inline-flex;align-items:center;gap:6px;background:var(--sur2);border:1px solid var(--bor);color:var(--txt);font-size:11px;padding:4px 10px;border-radius:20px;}
+.wl-chip .rm{cursor:pointer;color:var(--mut);font-size:13px;line-height:1;transition:color .15s;}
+.wl-chip .rm:hover{color:var(--warn);}
+.wl-run-btn{background:var(--acc);color:#000;border:none;font-family:'Syne',sans-serif;font-weight:800;font-size:12px;padding:9px 24px;border-radius:6px;cursor:pointer;letter-spacing:1px;text-transform:uppercase;transition:all .2s;margin-bottom:20px;}
+.wl-run-btn:hover{background:#00ffb3;}
+.wl-run-btn:disabled{background:var(--mut);color:var(--sur);cursor:not-allowed;}
+.wl-results{display:flex;flex-direction:column;gap:14px;}
+.wl-card{background:var(--sur);border:1px solid var(--bor);border-radius:10px;padding:18px;animation:ci .4s ease both;position:relative;overflow:hidden;}
+.wl-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;transition:opacity .2s;}
+.wl-card.fit-high::before{background:linear-gradient(90deg,var(--acc),#00a870);opacity:1;}
+.wl-card.fit-med::before{background:linear-gradient(90deg,#e0c000,#ff9944);opacity:1;}
+.wl-card.fit-low::before{background:linear-gradient(90deg,#ff4444,var(--warn));opacity:1;}
+.wl-card-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;flex-wrap:wrap;gap:8px;}
+.wl-co{font-family:'Syne',sans-serif;font-size:17px;font-weight:800;}
+.wl-domain{font-size:11px;color:var(--acc2);margin-top:2px;}
+.icp-score{display:flex;flex-direction:column;align-items:flex-end;gap:4px;}
+.icp-pct{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;line-height:1;}
+.icp-lbl{font-size:9px;letter-spacing:2px;color:var(--mut);text-transform:uppercase;}
+.icp-high{color:var(--acc);}
+.icp-med{color:#e0c000;}
+.icp-low{color:#ff4444;}
+.wl-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;}
+.wl-mi{display:flex;flex-direction:column;gap:2px;}
+.wl-mil{font-size:9px;letter-spacing:2px;color:var(--mut);text-transform:uppercase;}
+.wl-miv{font-size:12px;color:var(--txt);}
+.icp-verdict{border-radius:7px;padding:11px 13px;margin-bottom:12px;font-size:11px;line-height:1.7;}
+.icp-verdict.v-high{background:#0d2a1a;border:1px solid #1a4a2a;color:#7ad4a0;}
+.icp-verdict.v-med{background:#1a1a00;border:1px solid #3a3a00;color:#c8b840;}
+.icp-verdict.v-low{background:#2a0a0a;border:1px solid #5a1a1a;color:#d08080;}
+.icp-verdict strong{font-family:'Syne',sans-serif;font-size:12px;}
+.sig-found{margin-bottom:12px;}
+.sig-found-ttl{font-size:10px;letter-spacing:2px;color:var(--mut);text-transform:uppercase;margin-bottom:7px;}
+.sig-item{display:flex;align-items:flex-start;gap:8px;padding:6px 0;border-bottom:1px solid var(--bor);font-size:11px;color:#8a9ab5;line-height:1.5;}
+.sig-item:last-child{border-bottom:none;}
+.sig-dot{width:6px;height:6px;border-radius:50%;margin-top:4px;flex-shrink:0;}
+.sig-dot.found{background:var(--acc);}
+.sig-dot.missing{background:#3a4458;}
+.wl-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px;}
+.wl-log{background:var(--sur);border:1px solid var(--bor);border-radius:6px;padding:10px;margin-bottom:14px;max-height:80px;overflow-y:auto;display:none;}
+.wl-log.on{display:block;}
+
+/* WATCHLIST IMAGE + MULTI NAME INPUT */
+.wl-drop{border:1px dashed var(--bor);border-radius:8px;padding:14px;text-align:center;font-size:11px;color:var(--mut);cursor:pointer;margin-bottom:10px;transition:all .15s;background:var(--sur);line-height:1.7;}
+.wl-drop:hover,.wl-drop.over{border-color:var(--acc);color:var(--acc);}
+.wl-drop strong{color:var(--txt);}
+.wl-preview{display:none;gap:12px;align-items:flex-start;margin-bottom:10px;background:var(--sur);border:1px solid var(--bor);border-radius:8px;padding:10px;}
+.wl-preview.on{display:flex;}
+.wl-preview img{max-width:150px;max-height:100px;border-radius:5px;border:1px solid var(--bor);}
+.wl-preview-info{flex:1;font-size:11px;color:var(--mut);line-height:1.7;}
+.wl-preview-info b{color:var(--acc);}
+textarea.wl-input{min-height:64px;resize:vertical;line-height:1.5;}
+.wl-clear-btn{background:transparent;border:1px solid var(--bor);color:var(--mut);font-family:'DM Mono',monospace;font-size:11px;padding:8px 14px;border-radius:6px;cursor:pointer;margin-left:8px;transition:all .15s;}
+.wl-clear-btn:hover{border-color:var(--warn);color:var(--warn);}
+/* OUTREACH v2 */
+.li-subtabs{display:flex;gap:6px;margin-bottom:16px;}
+.li-st{font-family:'Syne',sans-serif;font-size:12px;font-weight:700;padding:8px 16px;border:1px solid var(--bor);border-radius:6px;cursor:pointer;color:var(--mut);background:var(--sur);transition:all .15s;}
+.li-st.on{color:var(--acc);border-color:var(--acc);background:#0d1f17;}
+.li-box{background:var(--sur);border:1px solid var(--bor);border-radius:10px;padding:16px;margin-bottom:14px;}
+.li-box h3{font-family:'Syne',sans-serif;font-size:13px;font-weight:800;margin-bottom:4px;}
+.li-hint{font-size:11px;color:var(--mut);line-height:1.7;}
+.li-sum{cursor:pointer;font-family:'Syne',sans-serif;font-size:12px;font-weight:700;color:var(--txt);}
+.li-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;}
+.li-set{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;}
+.li-pick{max-height:190px;overflow-y:auto;background:var(--sur2);border:1px solid var(--bor);border-radius:6px;padding:4px 10px;margin-top:10px;}
+.li-pick label{display:flex;align-items:center;gap:9px;padding:6px 0;border-bottom:1px solid var(--bor);cursor:pointer;font-size:12px;text-transform:none;letter-spacing:0;color:var(--txt);}
+.li-pick label:last-child{border-bottom:none;}
+.li-pick input[type=checkbox]{width:13px;accent-color:var(--acc);}
+.li-btn{background:var(--sur2);border:1px solid var(--bor);color:var(--txt);font-family:'DM Mono',monospace;font-size:11px;padding:7px 13px;border-radius:6px;cursor:pointer;transition:all .15s;white-space:nowrap;}
+.li-btn:hover{border-color:var(--acc);color:var(--acc);}
+.li-btn.pri{background:var(--acc);border-color:var(--acc);color:#000;font-weight:600;}
+.li-btn.pri:hover{background:#00ffb3;color:#000;}
+.li-btn.pur{background:#1f1020;border-color:#3a1a50;color:var(--pur);}
+.li-btn:disabled{opacity:.4;cursor:not-allowed;}
+.li-pipe{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+.li-chip{font-size:11px;padding:4px 11px;border-radius:20px;border:1px solid var(--bor);color:var(--mut);background:var(--sur2);}
+.li-chip b{color:var(--txt);margin-left:4px;}
+.li-ready{border-color:#1a4a2a;background:#0a1a10;}
+.li-pre{background:#060810;border:1px solid var(--bor);border-radius:6px;padding:10px;margin-top:10px;max-height:240px;overflow:auto;font-size:11px;color:#8aa4c0;white-space:pre-wrap;line-height:1.6;display:none;}
+.li-pre.on{display:block;}
+.li-steps{font-size:11px;color:#7ab08e;line-height:1.8;margin-top:8px;}
+.li-card{background:var(--sur);border:1px solid var(--bor);border-left:3px solid var(--bor);border-radius:10px;padding:16px;margin-bottom:14px;}
+.li-card.st-contact,.li-card.st-drafted{border-left-color:var(--acc2);}
+.li-card.st-approved{border-left-color:var(--acc);}
+.li-card.st-sent{border-left-color:var(--pur);opacity:.75;}
+.li-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px;}
+.li-co{font-family:'Syne',sans-serif;font-size:16px;font-weight:800;}
+.li-sub{font-size:11px;color:var(--mut);margin-top:2px;}
+.li-head-r{display:flex;align-items:center;gap:8px;}
+.li-badge{font-size:10px;padding:2px 9px;border-radius:20px;border:1px solid var(--bor);color:var(--mut);}
+.li-badge.b-contact,.li-badge.b-drafted{color:#4da6ff;border-color:#1a3050;background:#0d1828;}
+.li-badge.b-approved{color:var(--acc);border-color:#1a4a2a;background:#0d2a1a;}
+.li-badge.b-sent{color:var(--pur);border-color:#3a1a50;background:#1f1020;}
+.li-x{background:transparent;border:none;color:var(--mut);font-size:18px;cursor:pointer;line-height:1;}
+.li-x:hover{color:var(--warn);}
+.li-sig{background:var(--sur2);border-left:2px solid var(--acc2);border-radius:6px;padding:8px 11px;font-size:11px;color:#8a9ab5;line-height:1.6;margin-bottom:12px;}
+.li-sec{border-top:1px solid var(--bor);padding-top:12px;margin-top:12px;}
+.li-sec-t{font-family:'Syne',sans-serif;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--mut);margin-bottom:8px;}
+.li-cand{display:flex;gap:10px;align-items:flex-start;padding:9px 11px;margin-top:8px;border:1px solid var(--bor);border-radius:7px;cursor:pointer;background:var(--sur2);text-transform:none;letter-spacing:0;font-size:12px;color:var(--txt);}
+.li-cand.on{border-color:var(--acc);background:#0d1f17;}
+.li-cand input{margin-top:3px;accent-color:var(--acc);width:13px;}
+.li-cand-b{flex:1;min-width:0;}
+.li-cand-n{font-family:'Syne',sans-serif;font-weight:700;font-size:13px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
+.li-pill{font-family:'DM Mono',monospace;font-size:9px;font-weight:400;padding:1px 7px;border-radius:10px;border:1px solid var(--bor);color:var(--mut);}
+.li-pill.hi{color:var(--acc);border-color:#1a4a2a;}
+.li-pill.md{color:#e0c000;border-color:#3a3a00;}
+.li-pill.lo{color:var(--warn);border-color:#5a2000;}
+.li-links{display:flex;gap:7px;flex-wrap:wrap;margin-top:6px;}
+.li-lk{font-size:10px;padding:2px 9px;border-radius:4px;text-decoration:none;color:var(--mut);border:1px solid var(--bor);}
+.li-lk.ok{color:#4da6ff;border-color:#1a3050;background:#0d1828;}
+.li-lk:hover{border-color:var(--acc);}
+.li-manual{margin-top:10px;font-size:11px;color:var(--mut);}
+.li-manual summary{cursor:pointer;}
+.li-manual-g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;}
+.li-ta{min-height:70px;}
+.li-cnt{font-size:10px;color:var(--mut);text-align:right;margin-top:3px;}
+.li-cnt.over{color:#ff4444;font-weight:700;}
+.li-msg{font-size:11px;color:var(--warn);margin-top:6px;}
+.li-busy{font-size:11px;color:var(--acc2);margin-top:6px;}
+.li-lbl{font-size:10px;letter-spacing:1.5px;color:var(--mut);text-transform:uppercase;margin:10px 0 5px;display:block;}
+.li-toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#0d2a1a;border:1px solid #1a4a2a;color:var(--acc);font-size:12px;padding:10px 18px;border-radius:8px;z-index:50;}
+.li-empty{text-align:center;color:var(--mut);font-size:12px;padding:34px 10px;line-height:1.8;}
+@media(max-width:600px){.li-set,.li-manual-g{grid-template-columns:1fr;}}
+
+.key-ov{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:100;display:flex;align-items:center;justify-content:center;padding:20px;}
+.key-box{background:var(--sur);border:1px solid var(--bor);border-radius:12px;padding:22px;max-width:460px;width:100%;}
+.key-box h3{font-family:'Syne',sans-serif;font-size:16px;font-weight:800;margin-bottom:6px;}
+.key-box input{margin-top:2px;}
+</style>
+
+</head>
+<body>
+
+<div class="hdr">
+  <div>
+    <div class="brand-lbl">Prospect Intelligence</div>
+    <div class="brand-ttl"><span>Kinshyp</span></div>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+    <div class="status-bar">
+      <div class="dot" id="sDot"></div>
+      <span id="sTxt">Ready</span>
+    </div>
+    <button class="li-btn" id="keyBtn" title="Only needed outside Claude" onclick="askForKey('')">🔑 API key</button>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab on" onclick="goTab('scan')">⚡ Prospect Scan</div>
+  <div class="tab" onclick="goTab('watch')">🎯 ICP Watchlist</div>
+  <div class="tab" onclick="goTab('out')">✉ Outreach</div>
+  <div class="tab" onclick="goTab('fac')">◎ Signal Factors</div>
+</div>
+
+<!-- SCAN TAB -->
+<div class="pnl on" id="pnl-scan">
+  <div class="saved-banner" id="savedBanner">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <div class="saved-dot" style="width:7px;height:7px;border-radius:50%;background:var(--acc);flex-shrink:0;"></div>
+      <span style="font-family:'Syne',sans-serif;font-size:11px;font-weight:600;color:var(--acc);">Cached</span>
+      <span class="saved-meta" id="savedMeta"></span>
+    </div>
+    <button class="clear-btn" onclick="clearAll()">✕ Clear &amp; rescan</button>
+  </div>
+  <div class="disc">
+    <strong>⚠ Note:</strong> Agent scans <strong>CRN (US+UK), Channel Futures, ChannelE2E, Canalys, ChannelWeb UK, ChanelAsia, Tahawul Tech (GCC)</strong> + company newsrooms for signals dated <strong id="sigWin">the last 4 months</strong>. Includes hardware-led SaaS (NaaS, DaaS). LinkedIn scraping blocked — use Lusha for contacts.
+  </div>
+  <div class="controls">
+    <div class="cg">
+      <label>Vertical</label>
+      <select id="selV">
+        <option value="ALL B2B SaaS verticals including AI, Cybersecurity, HR Tech, Fintech, MarTech, Data Analytics, DevTools, Legal Tech, Supply Chain">🔍 All Verticals (Recommended)</option>
+        <option value="AI/SaaS">AI / SaaS (General)</option>
+        <option value="Cybersecurity">Cybersecurity</option>
+        <option value="HR Tech">HR Tech</option>
+        <option value="Fintech SaaS">Fintech SaaS</option>
+        <option value="MarTech / RevOps">MarTech / RevOps</option>
+        <option value="Data & Analytics">Data & Analytics</option>
+        <option value="DevTools / Platform">DevTools / Platform</option>
+        <option value="Legal Tech">Legal Tech</option>
+        <option value="Supply Chain Tech">Supply Chain Tech</option>
+        <option value="Workplace / Collaboration SaaS">Workplace / Collaboration</option>
+        <option value="E-commerce / Retail Tech SaaS">E-commerce / Retail Tech</option>
+      </select>
+    </div>
+    <div class="cg">
+      <label>Target Market</label>
+      <select id="selM">
+        <option value="Asia, EU, Middle East">Asia + EU + Middle East</option>
+        <option value="Europe (DACH, Nordics, Benelux)">Europe Only</option>
+        <option value="Asia Pacific (India, SEA, ANZ)">Asia Pacific</option>
+        <option value="Middle East & GCC">Middle East & GCC</option>
+        <option value="India">India</option>
+        <option value="Southeast Asia">Southeast Asia</option>
+      </select>
+    </div>
+    <button class="scan-btn" id="scanBtn" onclick="runScan()">⚡ Scan</button>
+  </div>
+  <div class="cg" style="margin-bottom:14px;">
+    <label>Custom Instructions (optional)</label>
+    <textarea id="custom" placeholder="e.g. Only companies that exhibited at Gitex 2026… or Focus on NIS2 compliance angle in DACH…"></textarea>
+  </div>
+  <div class="log" id="logBox"></div>
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <div style="font-size:12px;color:var(--mut);letter-spacing:1px;">SCANNING SOURCES</div>
+    <div style="font-size:10px;color:#3a4458;margin-top:4px;">CRN · Channel Futures · Partner Pages · Job Boards</div>
+  </div>
+  <div id="conWrap" style="display:none;">
+    <div class="con-toggle" onclick="document.getElementById('conBody').classList.toggle('on');this.textContent=document.getElementById('conBody').classList.contains('on')?'▼ Hide Raw Output':'▶ Show Raw Output';">▶ Show Raw Output</div>
+    <div class="con-body" id="conBody"></div>
+  </div>
+  <div id="resArea">
+    <div class="empty"><div class="empty-icon">◎</div><div class="empty-ttl">No scan run yet</div><div class="empty-sub">Select vertical and market, hit Scan.<br>Agent finds 5–12 fresh B2B SaaS prospects for Kinshyp.</div></div>
+  </div>
+</div>
+
+<!-- OUTREACH TAB -->
+<div class="pnl" id="pnl-out">
+  <div class="li-subtabs">
+    <div class="li-st on" id="liSt-li" onclick="liSetTab('li')">in LinkedIn</div>
+    <div class="li-st" id="liSt-em" onclick="liSetTab('em')">✉ Email</div>
+  </div>
+  <div id="liRoot"></div>
+</div>
+
+<!-- WATCHLIST TAB -->
+<div class="pnl" id="pnl-watch">
+  <div class="wl-intro">
+    <strong>🎯 ICP Watchlist — Kinshyp</strong><br>
+    Add companies by typing, pasting a list, or pasting a screenshot. The agent finds their domain, runs all 20 signals against them, and scores their fit against Kinshyp's ICP: <strong>B2B SaaS · $2M–$50M ARR · Building channel · Expanding into Asia, EU, or Middle East.</strong>
+  </div>
+  <div class="wl-drop" id="wlDrop" onclick="document.getElementById('wlFile').click()">
+    <strong>Paste a screenshot</strong> (click anywhere on this tab, then Ctrl+V or Cmd+V), drag an image here, or click to upload.<br>
+    Company names are read from the image and added to your list.
+  </div>
+  <input type="file" id="wlFile" accept="image/*" style="display:none" onchange="wlFileChosen(this)">
+  <div class="wl-preview" id="wlPreview"><img id="wlPreviewImg" alt="preview"><div class="wl-preview-info" id="wlPreviewInfo"></div></div>
+  <div class="wl-input-row">
+    <textarea class="wl-input" id="wlInput" rows="3" placeholder="Type or paste one or many company names. Separate with commas or new lines. Enter adds, Shift+Enter makes a new line." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();wlAdd();}"></textarea>
+    <button class="wl-add-btn" onclick="wlAdd()">+ Add</button>
+  </div>
+  <div class="wl-queue" id="wlQueue"></div>
+  <button class="wl-run-btn" id="wlRunBtn" onclick="wlRun()">⚡ Analyse Companies</button>
+  <button class="wl-clear-btn" onclick="wlClear()">Clear list</button>
+  <div class="wl-log" id="wlLog"></div>
+  <div id="wlRetry" style="margin-bottom:12px;"></div>
+  <div class="wl-results" id="wlResults"></div>
+</div>
+
+<!-- FACTORS TAB -->
+<div class="pnl" id="pnl-fac">
+  <div style="font-family:'Syne',sans-serif;font-size:14px;font-weight:700;margin-bottom:5px;">Signal Factors</div>
+  <div style="font-size:11px;color:var(--mut);line-height:1.7;">Intelligence signals used to score channel readiness. Higher weight = stronger mandate signal.</div>
+  <div class="fgrid" id="fgrid"></div>
+</div>
+
+<script>
+
+// ===== API access: works inside Claude with no key, and standalone with your own key =====
+var apiWaitHook = null;
+var API_KEY_STORE = 'kinshyp_api_key_v1';
+var API_MODEL_STORE = 'kinshyp_api_model_v1';
+var API_MODEL_DEFAULT = 'claude-sonnet-5-5';
+function getApiKey() { try { return localStorage.getItem(API_KEY_STORE) || ''; } catch (e) { return ''; } }
+function setApiKey(k) { try { if (k) localStorage.setItem(API_KEY_STORE, k); else localStorage.removeItem(API_KEY_STORE); } catch (e) {} refreshKeyBadge(); }
+function getApiModel() { try { return localStorage.getItem(API_MODEL_STORE) || API_MODEL_DEFAULT; } catch (e) { return API_MODEL_DEFAULT; } }
+function setApiModel(m) { try { if (m && m !== API_MODEL_DEFAULT) localStorage.setItem(API_MODEL_STORE, m); else localStorage.removeItem(API_MODEL_STORE); } catch (e) {} }
+function refreshKeyBadge() {
+  const b = document.getElementById('keyBtn');
+  if (b) b.textContent = getApiKey() ? '🔑 Key saved' : '🔑 API key';
+}
+function apiOpts(opts, key) {
+  if (!key) return opts;
+  let body = opts.body;
+  try { const j = JSON.parse(opts.body); j.model = getApiModel(); body = JSON.stringify(j); } catch (e) {}
+  return Object.assign({}, opts, {
+    headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+    body: body
+  });
+}
+function askForKey(message) {
+  return new Promise(function(resolve) {
+    const old = document.getElementById('keyModal');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    const inp = liEl('input', { type: 'password', placeholder: 'sk-ant-...', autocomplete: 'off' });
+    inp.value = getApiKey();
+    const model = liEl('input', { type: 'text' });
+    model.value = getApiModel();
+    const err = liEl('div', { class: 'li-msg' });
+    const wrap = liEl('div', { class: 'key-ov', id: 'keyModal' });
+    function close(v) { if (wrap.parentNode) wrap.parentNode.removeChild(wrap); resolve(v); }
+    const box = liEl('div', { class: 'key-box' }, [
+      liEl('h3', { text: 'Connect your Anthropic API key' }),
+      liEl('div', { class: 'li-hint', text: message || 'Use this app outside Claude with your own API key.' }),
+      liEl('span', { class: 'li-lbl', text: 'API key' }), inp,
+      liEl('details', { class: 'li-manual' }, [liEl('summary', { text: 'Advanced: model' }), model]),
+      err,
+      liEl('div', { class: 'li-row' }, [
+        liEl('button', { class: 'li-btn pri', text: 'Save and continue', onclick: function() {
+          const v = inp.value.trim();
+          if (v && v.indexOf('sk-ant-') !== 0) { err.textContent = 'That does not look like an Anthropic key. It should start with sk-ant-.'; return; }
+          setApiKey(v); setApiModel(model.value.trim()); close(!!v);
+        } }),
+        liEl('button', { class: 'li-btn', text: 'Cancel', onclick: function() { close(false); } }),
+        getApiKey() ? liEl('button', { class: 'li-btn', text: 'Remove saved key', onclick: function() { setApiKey(''); close(false); } }) : null
+      ]),
+      liEl('div', { class: 'li-hint', style: 'margin-top:12px;', text: 'Get a key at console.anthropic.com/settings/keys. The key is stored only in this browser and is sent only to Anthropic. Each scan uses your own API credits, and web search must be enabled for your organisation in the Anthropic Console. Inside Claude you do not need a key.' })
+    ]);
+    wrap.appendChild(box);
+    document.body.appendChild(wrap);
+    inp.focus();
+  });
+}
+async function apiFetch(url, opts) {
+  const maxTries = 6;
+  let prompts = 0;
+  for (let attempt = 0; ; attempt++) {
+    const key = getApiKey();
+    let res;
+    try {
+      res = await fetch(url, apiOpts(opts, key));
+    } catch (netErr) {
+      if (!key && prompts < 1) {
+        prompts++;
+        if (await askForKey('This page could not reach Claude directly. Add your own Anthropic API key to use it outside Claude.')) { attempt--; continue; }
+      }
+      throw new Error(key ? 'Network error reaching the API: ' + netErr.message : 'Could not reach the API. Click the API key button and add your Anthropic key to use this outside Claude.');
+    }
+    if ((res.status === 401 || res.status === 403) && prompts < 2) {
+      prompts++;
+      if (await askForKey(key ? 'The saved API key was rejected. Enter a valid key.' : 'An API key is required here.')) { attempt--; continue; }
+      return res;
+    }
+    const retryable = (res.status === 429 || res.status === 529 || res.status === 503);
+    if (res.ok || !retryable || attempt >= maxTries - 1) return res;
+    let wait = Math.min(60, 8 * Math.pow(2, attempt));
+    const ra = (res.headers && res.headers.get) ? parseFloat(res.headers.get('retry-after')) : NaN;
+    if (!isNaN(ra) && ra > 0) wait = Math.min(90, Math.max(wait, ra));
+    const msg = '> Rate limited (' + res.status + '). Waiting ' + Math.round(wait) + 's, then retrying (' + (attempt + 2) + '/' + maxTries + ')...';
+    if (typeof apiWaitHook === 'function') apiWaitHook(msg); else liToast(msg.replace('> ', ''));
+    await new Promise(function(r) { setTimeout(r, wait * 1000); });
+  }
+}
+function liSleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
+// ─── STATE ───────────────────────────────────────────────
+let pData = [];
+let chans = { em: true, li: false };
+let tone = 'con';
+const SK = 'p2p_v3';
+
+// ─── PERSIST ─────────────────────────────────────────────
+function save(prospects, v, m) {
+  try { localStorage.setItem(SK, JSON.stringify({ prospects, v, m, at: new Date().toISOString() })); } catch(e){}
+}
+function load() {
+  try { const r = localStorage.getItem(SK); return r ? JSON.parse(r) : null; } catch(e){ return null; }
+}
+function clearAll() {
+  localStorage.removeItem(SK);
+  pData = [];
+  document.getElementById('resArea').innerHTML = '<div class="empty"><div class="empty-icon">◎</div><div class="empty-ttl">Cleared</div><div class="empty-sub">Run a new scan.</div></div>';
+  document.getElementById('savedBanner').style.display = 'none';
+  document.getElementById('sTxt').textContent = 'Ready';
+}
+function showBanner(at, n, v, m) {
+  const b = document.getElementById('savedBanner');
+  const diff = Math.floor((Date.now() - new Date(at)) / 1000);
+  const ago = diff < 60 ? 'just now' : diff < 3600 ? Math.floor(diff/60)+'m ago' : diff < 86400 ? Math.floor(diff/3600)+'h ago' : Math.floor(diff/86400)+'d ago';
+  document.getElementById('savedMeta').textContent = n+' prospects · '+v+' · '+m+' · '+ago;
+  b.style.display = 'flex';
+}
+
+// ─── TABS ─────────────────────────────────────────────────
+function goTab(t) {
+  ['scan','watch','out','fac'].forEach((n,i)=>{
+    document.querySelectorAll('.tab')[i].classList.toggle('on', n===t);
+    document.getElementById('pnl-'+n).classList.toggle('on', n===t);
+  });
+  if (t==='out') fillPSL();
+}
+
+// ─── FACTORS ─────────────────────────────────────────────
+const FACTORS = [
+  {i:'💰',t:'Recent Funding Round',d:'Series B/C with "international expansion" in press release. Budget + mandate to enter new markets.',w:'h'},
+  {i:'👔',t:'Channel Manager Job Postings',d:'Active listings for "Regional Channel Manager EMEA/APAC" — strongest live signal of program build.',w:'h'},
+  {i:'🌐',t:'Partner Portal Launched <4 Months',d:'Just launched a portal = they need partners to fill it. Perfect Kinshyp timing.',w:'h'},
+  {i:'📋',t:'NIS2 / PDPA / UAE IA Compliance',d:'Regulatory mandates forcing buyers to act. Vendors need in-market partners fast.',w:'h'},
+  {i:'🏆',t:'Competitor Has Channel in Market',d:'If a competitor is growing via partners in that region, urgency is high.',w:'h'},
+  {i:'📰',t:'CRN / Channel Futures Coverage',d:'Named in CRN, Channel Futures, ChannelE2E, or Canalys for partner program. High confidence.',w:'h'},
+  {i:'🏢',t:'Distributor Sign-On',d:'Signed with Ingram Micro, TD SYNNEX, or Redington in a new region = activation urgency.',w:'h'},
+  {i:'📉',t:'Low Reviews in Target Region',d:'Few G2/Capterra reviews from that region = no channel presence. Whitespace.',w:'m'},
+  {i:'🌍',t:'Product Localisation',d:'UI/docs localised for German, Arabic, Japanese = GTM investment committed.',w:'m'},
+  {i:'🔁',t:'CRO Hired from Channel Company',d:'New exec with indirect-first background = cultural shift toward partner-led growth.',w:'m'},
+  {i:'🎪',t:'Conference Presence in Market',d:'Exhibiting at Gitex, RSA, AWS Summit in target region = active GTM investment.',w:'m'},
+  {i:'⚡',t:'PLG → Sales-Led Transition',d:'PLG companies hitting enterprise ceilings turn to channel as fastest path to new markets.',w:'m'},
+  {i:'📦',t:'ARR $2M–$50M',d:'Large enough to afford a channel build. Small enough to not have done it already.',w:'h'},
+  {i:'🎯',t:'Explicit Channel Intent Statement',d:'Company or exec publicly states they are building a channel program, launching a partner program, or looking for resellers/VARs/MSSPs. The strongest possible signal — they are actively asking for what Kinshyp sells.',w:'h'},
+  {i:'☁️',t:'Cloud Marketplace Listing',d:'New listing on AWS, Azure, or Google Cloud marketplace = ecosystem play underway. Needs SI/reseller partners to drive activation and co-sell.',w:'h'},
+  {i:'📊',t:'Gartner / Forrester Recognition',d:'First-time Magic Quadrant or Forrester Wave inclusion triggers international channel push — credibility milestone boards act on.',w:'h'},
+  {i:'🛍️',t:'App Marketplace Listing',d:'Listed on Salesforce AppExchange, HubSpot, or ServiceNow Store = building ecosystem. Needs implementation and reseller partners.',w:'m'},
+  {i:'🔗',t:'M&A Activity',d:'Acquired by a larger player with existing channel = immediate need to onboard new partners for the acquired product line.',w:'h'},
+  {i:'📣',t:'Executive LinkedIn Intent Signal',d:'CRO or VP Partnerships posting about "building partner ecosystem" or "looking for channel partners in APAC/EMEA/GCC" — direct live intent.',w:'h'},
+  {i:'📈',t:'Hiring Surge in Target Market',d:'5+ open roles in a new region (not just one channel hire) = full GTM investment committed, not a test.',w:'m'},
+  {i:'🏅',t:'G2 Momentum Leader New Region',d:'First appearance as G2 Momentum Leader in APAC or EMEA = real traction starting, needs channel to scale it before competitors do.',w:'m'},
+];
+
+function renderFactors() {
+  document.getElementById('fgrid').innerHTML = FACTORS.map(f=>`
+    <div class="fc">
+      <div class="fi">${f.i}</div>
+      <div class="ft">${f.t}</div>
+      <div class="fd">${f.d}</div>
+      <span class="fw fw-${f.w}">${f.w==='h'?'★ HIGH':'◆ MED'}</span>
+    </div>`).join('');
+}
+renderFactors();
+
+// ─── RESTORE ──────────────────────────────────────────────
+(function(){
+  const s = load();
+  if (s && s.prospects && s.prospects.length) {
+    pData = s.prospects;
+    renderCards(s.prospects, s.v||'', s.m||'');
+    showBanner(s.at, s.prospects.length, s.v||'', s.m||'');
+    document.getElementById('sTxt').textContent = s.prospects.length+' prospects (cached)';
+  }
+})();
+
+// ─── LOG ─────────────────────────────────────────────────
+function log(txt, cls) {
+  const b = document.getElementById('logBox');
+  b.classList.add('on');
+  const d = document.createElement('div');
+  d.className = 'll '+(cls||'');
+  d.textContent = txt;
+  b.appendChild(d);
+  b.scrollTop = b.scrollHeight;
+}
+
+// ─── SIGNAL WINDOW (last 4 months) ─────────────────────
+const SIG_MONTHS = 4;
+const SIG_MO = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const SIG_NOW = new Date();
+const SIG_CUT = new Date(SIG_NOW.getFullYear(), SIG_NOW.getMonth()-SIG_MONTHS, 1);
+const SIG_CUT_STR = SIG_MO[SIG_CUT.getMonth()]+' '+SIG_CUT.getFullYear();
+const SIG_CUT_ISO = SIG_CUT.toISOString().split('T')[0];
+const SIG_TOD_STR = SIG_MO[SIG_NOW.getMonth()]+' '+SIG_NOW.getFullYear();
+function sigIsStale(txt) {
+  const t = String(txt||'');
+  const y = parseInt((t.match(/\d{4}/)||['0'])[0]);
+  if (!y) return false;
+  const mi = SIG_MO.findIndex(function(m){ return t.toLowerCase().indexOf(m.toLowerCase()) >= 0 || t.toLowerCase().indexOf(m.slice(0,3).toLowerCase()) >= 0; });
+  const d = new Date(y, mi >= 0 ? mi : 11, 1);
+  return d < SIG_CUT;
+}
+
+// ─── SCAN SYSTEM PROMPT ───────────────────────────────────
+const SYS = `You are a B2B channel partner intelligence analyst for Kinshyp.
+
+CRITICAL RULES — FOLLOW EXACTLY:
+1. USE WEB SEARCH FOR EVERY COMPANY. Do NOT use training data for signals. Training data is stale.
+2. TODAY IS ${SIG_TOD_STR}. Only signals and news from the LAST ${SIG_MONTHS} MONTHS count. Anything before ${SIG_CUT_STR} is worthless, exclude it.
+3. ONLY include a company if you find a signal URL dated ${SIG_CUT_STR} OR LATER via web search.
+4. If web search finds no signal dated ${SIG_CUT_STR} or later for a company → SKIP that company.
+5. Return 4-6 companies with verified fresh signals rather than 10 with stale data.
+6. Every signal_source_url MUST be a real URL found in web search — not guessed.
+
+STRICT COMPANY FILTERS:
+- TECH B2B SaaS ONLY — software sold to businesses on subscription
+- ARR $2M–$50M
+- Actively building channel/reseller/VAR/MSSP/SI program
+- NOT already dominant in target market
+HARD REJECT: IT services, BPO, pure hardware (no SaaS layer), consulting firms, B2C, consumer apps, telecom
+EXCEPTION — DO INCLUDE: Hardware-led SaaS companies where the primary revenue model is subscription software (e.g. network-as-a-service, device-as-a-service, security hardware + cloud management SaaS). If the company sells hardware AT COST and earns on software/subscription → include it.
+
+PRIORITY SOURCES — search these first:
+crn.com, channelfutures.com, channele2e.com, channelinsider.com, canalys.com, prnewswire.com, businesswire.com,
+channelweb.co.uk (CRN UK — covers EMEA channel), cbronline.com, itchanneloxygen.com, microscope.co.uk,
+channelasia.tech (APAC channel), itnews.com.au, channeldaily.com.au,
+cpgulfnews.com (GCC/Middle East channel), tahawultech.com, resellernewsme.com
+
+ADDITIONAL HIGH-VALUE SIGNALS TO SEARCH FOR:
+- Cloud marketplace joins: AWS Partner Network, Azure Marketplace, Google Cloud Partner — new listings signal ecosystem build
+- Analyst recognition: Gartner Magic Quadrant or Forrester Wave new entrant — triggers international channel push
+- App marketplace: Salesforce AppExchange, HubSpot App Marketplace, ServiceNow Store — new listings need SI/reseller partners
+- M&A: company acquired by larger player with existing channel = immediate partner onboarding need
+- Executive intent: LinkedIn posts by CRO/VP Partnerships about "building partner ecosystem" or "channel partners"
+- Hiring surge: 5+ open roles in target region = full GTM investment, not just one channel hire
+- G2 Momentum Leader: first appearance in APAC/EMEA regional reports
+- EXPLICIT CHANNEL INTENT (HIGHEST PRIORITY): company or exec explicitly states they are building a channel program or looking for channel partners — search for: "building our channel program", "launching partner program", "looking for resellers", "seeking channel partners", "VAR program launch", "MSSP program", "we are building our partner ecosystem" — in press releases, blog posts, LinkedIn, CRN/ChannelWeb interviews
+
+CONTACT RULE: Only include a contact name if you find it verified on LinkedIn, company website, or press release. If not 100% certain → set contact_name to null. Never guess names.
+
+OUTPUT FORMAT — CRITICAL:
+- Your ENTIRE response must be one valid JSON object
+- Start with { and end with }
+- NO text before {, NO text after }
+- NO markdown, NO bold (**), NO bullet points, NO prose explanation
+- NO "Here is the JSON" or any preamble
+- JUST the raw JSON, nothing else
+
+JSON schema:
+{
+  "prospects": [{
+    "company": "Name",
+    "hq": "City, Country",
+    "vertical": "sub-vertical",
+    "arr_estimate": "$X0M–$X0M",
+    "target_markets": ["Market1"],
+    "partner_program": "URL or Building or None",
+    "expansion_signal": "MUST start with date: 'March 2026 — ...'",
+    "signal_date": "Month Year e.g. March 2026",
+    "signal_source_name": "CRN or Channel Futures etc",
+    "signal_source_url": "real URL or null",
+    "why_p2p": "one sentence",
+    "explicit_channel_intent": "Direct quote or summary of where they stated they are building a channel program — include source. null if not found.",
+    "contact_name": "verified name or null",
+    "contact_title": "exact title or null",
+    "contact_search_role": "VP Partnerships",
+    "contact_email_guess": "email or null",
+    "regional_contacts": [{
+      "region": "EMEA",
+      "name": "verified name",
+      "title": "exact title",
+      "linkedin_slug": "leave blank",
+      "email_guess": "email or null",
+      "note": "e.g. Hired Feb 2026"
+    }],
+    "score": "HIGH or MED",
+    "stage": "Series B etc",
+    "business_model": "B2B SaaS"
+  }]
+}`;
+
+// ─── RUN SCAN ─────────────────────────────────────────────
+async function runScan() {
+  const btn = document.getElementById('scanBtn');
+  const v = document.getElementById('selV').value;
+  const m = document.getElementById('selM').value;
+  const custom = (document.getElementById('custom').value||'').trim();
+  const dot = document.getElementById('sDot');
+  const stxt = document.getElementById('sTxt');
+
+  btn.disabled = true;
+  dot.classList.add('on');
+  stxt.textContent = 'Scanning…';
+  document.getElementById('logBox').innerHTML = '';
+  document.getElementById('logBox').classList.add('on');
+  document.getElementById('loading').classList.add('on');
+  document.getElementById('resArea').innerHTML = '';
+  document.getElementById('conWrap').style.display = 'none';
+  document.getElementById('conBody').textContent = '';
+
+  const now = new Date();
+  const mo = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const cut = new Date(now.getFullYear(), now.getMonth()-SIG_MONTHS, 1);
+  const cutStr = mo[cut.getMonth()]+' '+cut.getFullYear();
+  const todStr = mo[now.getMonth()]+' '+now.getFullYear();
+
+  const msgs = [{ role:'user', content:`Find high-priority TECH B2B SaaS companies in ${v} (ARR $2M–$50M) building channel partner programs to expand into: ${m}.${custom ? '\n\nADDITIONAL: '+custom : ''}
+
+TODAY IS ${todStr}. CUTOFF: ${cutStr}. Add "after:${cut.toISOString().split('T')[0]}" to every search.
+
+Search priority sources:
+- US: site:crn.com, site:channelfutures.com, site:channele2e.com, site:canalys.com
+- EMEA: site:channelweb.co.uk, site:microscope.co.uk, site:cbronline.com, site:itchanneloxygen.com
+- APAC: site:channelasia.tech, site:itnews.com.au
+- GCC/MEA: site:tahawultech.com, site:cpgulfnews.com, site:resellernewsme.com
+Also search these HIGH-VALUE signals (all with date filter after:${cut.toISOString().split('T')[0]}):
+- "${v}" "partner program" OR "channel chief" OR "VAR" OR "MSSP" after:${cut.toISOString().split('T')[0]} ${m}
+- "${v}" "AWS Partner" OR "Azure Marketplace" OR "Google Cloud Partner" "channel" after:${cut.toISOString().split('T')[0]}
+- "${v}" "Gartner Magic Quadrant" OR "Forrester Wave" "2026" channel partners
+- "${v}" "Salesforce AppExchange" OR "HubSpot App Marketplace" OR "ServiceNow Store" new listing 2026
+- site:linkedin.com "${v}" "building our partner ecosystem" OR "looking for channel partners" 2026
+- "${v}" "Series B" OR "Series C" OR "Series D" "channel" OR "partners" OR "international expansion" after:${cut.toISOString().split('T')[0]}
+- "${v}" acquired "channel partners" OR "partner program" 2026
+- "${v}" "building a channel program" OR "launching partner program" OR "looking for resellers" OR "seeking channel partners" OR "VAR program" OR "MSSP program" after:${cut.toISOString().split('T')[0]}
+- site:channelweb.co.uk OR site:crn.com OR site:channelfutures.com "${v}" "partner program" OR "channel" 2026
+- "${v}" CEO OR CRO OR "VP Partnerships" "channel partners" OR "reseller program" OR "partner ecosystem" after:${cut.toISOString().split('T')[0]}
+
+VERIFICATION: Before including each company confirm you found a URL dated ${cutStr} or later. If not → skip.
+
+Return ONLY raw JSON. Start with {. End with }. No markdown. No text before or after the JSON.` }];
+
+  const CFG = {
+    model: 'claude-sonnet-4-20250514',
+    max_tokens: 8000,
+    system: SYS,
+    tools: [{ type: 'web_search_20250305', name: 'web_search' }]
+  };
+
+  const logMsgs = [
+    ['> Init: '+v+' / '+m, 'info'],
+    ['> Searching CRN, Channel Futures, ChannelE2E…', ''],
+    ['> Checking funding signals & partner program launches…', ''],
+    ['> Verifying signal dates (cutoff: '+cutStr+')…', ''],
+  ];
+  let li = 0;
+  const lt = setInterval(()=>{ if(li<logMsgs.length){log(logMsgs[li][0],logMsgs[li][1]);li++;}else clearInterval(lt); }, 1000);
+
+  let finalText = '';
+  let turns = 0;
+  try {
+    while (turns < 12) {
+      turns++;
+      log('> API turn '+turns+'…','info');
+      const res = await apiFetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...CFG, messages: msgs })
+      });
+      if (!res.ok) { const e = await res.text(); throw new Error('API '+res.status+': '+e.substring(0,200)); }
+      const data = await res.json();
+      for (const b of data.content) { if (b.type==='text') finalText += b.text; }
+      if (data.stop_reason==='end_turn' || data.stop_reason==='stop_sequence') { log('> Model done','ok'); break; }
+      if (data.stop_reason==='tool_use') {
+        msgs.push({ role:'assistant', content: data.content });
+        const tr = data.content.filter(b=>b.type==='tool_use').map(b=>({
+          type:'tool_result', tool_use_id: b.id,
+          content: Array.isArray(b.content) ? b.content.map(c=>c.text||'').join('\n') : (b.content||'done')
+        }));
+        if (tr.length) { msgs.push({ role:'user', content: tr }); log('> Web search done, processing…',''); }
+        else break;
+      } else break;
+    }
+
+    clearInterval(lt);
+
+    // ── Extract JSON ──────────────────────────────────────
+    let prospects = [];
+    function extract(txt) {
+      if (!txt) return [];
+      // Strip markdown artifacts
+      let c = txt.replace(/```json\s*/gi,'').replace(/```/g,'').replace(/\*\*([^*]+)\*\*/g,'$1').replace(/\*([^*]+)\*/g,'$1').trim();
+      // Try direct parse
+      try { const p=JSON.parse(c); return p.prospects||[]; } catch(e){}
+      // Find outermost {}
+      const s=c.indexOf('{'), e=c.lastIndexOf('}');
+      if(s>-1&&e>s){ try{const p=JSON.parse(c.substring(s,e+1));return p.prospects||[];}catch(e){} }
+      // Find [] array
+      const a=c.indexOf('['),b=c.lastIndexOf(']');
+      if(a>-1&&b>a){ try{return JSON.parse(c.substring(a,b+1));}catch(e){} }
+      return [];
+    }
+
+    prospects = extract(finalText);
+
+    // If still empty — send cleanup follow-up
+    if (!prospects.length && finalText.length > 100) {
+      log('> Model returned prose — requesting JSON cleanup…','warn');
+      document.getElementById('conBody').textContent = finalText;
+      document.getElementById('conWrap').style.display = 'block';
+      try {
+        const fix = await apiFetch('https://api.anthropic.com/v1/messages', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({
+            model:'claude-sonnet-4-20250514', max_tokens:8000,
+            messages:[
+              { role:'user', content: 'You previously researched B2B SaaS companies. Extract ALL the companies you found and return them ONLY as a valid JSON object. Start with { end with }. No text before or after. No markdown.' },
+              { role:'assistant', content: finalText.substring(0,6000) },
+              { role:'user', content: 'Now output ONLY the JSON object with the prospects array. Nothing else.' }
+            ]
+          })
+        });
+        if (fix.ok) {
+          const fd = await fix.json();
+          const ft = fd.content.filter(b=>b.type==='text').map(b=>b.text).join('');
+          prospects = extract(ft);
+          if (prospects.length) log('> Recovered '+prospects.length+' prospects from cleanup','ok');
+          else log('> Raw output shown below — check console','warn');
+        }
+      } catch(e){ log('> Cleanup error: '+e.message,'warn'); }
+    }
+
+    document.getElementById('loading').classList.remove('on');
+    log('> Scan complete — '+prospects.length+' prospects found','ok');
+    document.getElementById('sTxt').textContent = prospects.length+' prospects';
+    dot.classList.remove('on');
+    pData = prospects;
+    if (prospects.length) { save(prospects,v,m); showBanner(new Date().toISOString(),prospects.length,v,m); }
+    renderCards(prospects, v, m);
+
+  } catch(err) {
+    clearInterval(lt);
+    document.getElementById('loading').classList.remove('on');
+    log('> Error: '+err.message,'warn');
+    dot.classList.remove('on');
+    document.getElementById('sTxt').textContent = 'Error';
+    document.getElementById('resArea').innerHTML = '<div class="empty"><div class="empty-ttl">Scan failed</div><div class="empty-sub">'+err.message+'</div></div>';
+  }
+  btn.disabled = false;
+}
+
+// ─── RENDER CARDS ─────────────────────────────────────────
+function renderCards(ps, v, m) {
+  const area = document.getElementById('resArea');
+  if (!ps.length) {
+    area.innerHTML = '<div class="empty"><div class="empty-icon">◎</div><div class="empty-ttl">No prospects returned</div><div class="empty-sub">Try a different vertical or market, or check raw output.</div></div>';
+    return;
+  }
+  const hdr = `<div class="res-hdr"><div class="res-count"><span>${ps.length}</span> prospects · ${v} · ${m}</div><div class="btn-row"><button class="sm-btn grn" onclick="goTab('out')">✉ Outreach</button><button class="sm-btn" onclick="expCSV()">↓ CSV</button></div></div>`;
+  const cards = ps.map((p,i)=>{
+    const sc = p.score==='HIGH' ? 'b-hi' : 'b-md';
+    const mkts = (p.target_markets||[]).map(m=>`<span class="tag t-mkt">${m}</span>`).join('');
+
+    // Signal date badge
+    const yr = parseInt((p.signal_date||'').match(/\d{4}/)?.[0]||'0');
+    const db = !p.signal_date ? `<span class="date-badge db-unk">⚠ DATE UNKNOWN</span>`
+      : sigIsStale(p.signal_date) ? `<span class="date-badge db-stale">🚨 STALE: ${p.signal_date}</span>`
+      : `<span class="date-badge db-fresh">✓ ${p.signal_date}</span>`;
+
+    // Source link
+    const srcHtml = (p.signal_source_url && p.signal_source_url!=='null')
+      ? `<a href="${p.signal_source_url}" target="_blank" class="src-link">📰 ${p.signal_source_name||'Source'} ↗</a>`
+      : p.signal_source_name ? `<span style="font-size:10px;color:var(--mut);">📰 ${p.signal_source_name}</span>` : '';
+
+    // Partner btn
+    const pBtn = (p.partner_program||'').startsWith('http')
+      ? `<a href="${p.partner_program}" target="_blank" class="ab ab-grn">Partner Page ↗</a>`
+      : `<span class="ab" style="cursor:default;">${p.partner_program||'No program'}</span>`;
+
+    // Contact
+    const hasName = p.contact_name && p.contact_name!=='null' && p.contact_name.length>2;
+    const role = p.contact_search_role||'VP Partnerships';
+    const liHref = hasName
+      ? `https://www.google.com/search?q=${encodeURIComponent('site:linkedin.com/in "'+p.contact_name+'" '+(p.company||''))}`
+      : `https://www.google.com/search?q=${encodeURIComponent('"'+(p.company||'')+'" "VP Partnerships" OR "Head of Channel" site:linkedin.com')}`;
+    const coHref = `https://www.google.com/search?q=${encodeURIComponent('site:linkedin.com/company "'+(p.company||'')+'"')}`;
+    const lushaHref = hasName
+      ? `https://www.lusha.com/search/person/?firstName=${encodeURIComponent(p.contact_name.split(' ')[0])}&lastName=${encodeURIComponent(p.contact_name.split(' ').slice(1).join(' '))}&company=${encodeURIComponent(p.company||'')}`
+      : `https://www.lusha.com/search/person/?company=${encodeURIComponent(p.company||'')}`;
+    const email = (p.contact_email_guess&&p.contact_email_guess!=='null')?p.contact_email_guess:'';
+    const emHref = email ? `mailto:${email}` : `https://www.google.com/search?q=${encodeURIComponent((p.company||'')+' "VP Partnerships" OR "Head of Channel" email')}`;
+
+    // Regional contacts
+    const rcList = p.regional_contacts||[];
+    const rcMap = {US:'rcb-us',EMEA:'rcb-emea',APAC:'rcb-apac',GCC:'rcb-gcc',India:'rcb-india',SEA:'rcb-sea'};
+    const rcHtml = rcList.length ? `
+      <div class="rc-toggle" onclick="togRC(this)">
+        <span class="rc-lbl">Regional Contacts</span>
+        <span style="display:flex;align-items:center;gap:6px;"><span class="rc-cnt">${rcList.length}</span><span class="rc-arr">▼</span></span>
+      </div>
+      <div class="rc-list">
+        ${rcList.map(rc=>{
+          const rcLi=`https://www.google.com/search?q=${encodeURIComponent('site:linkedin.com/in "'+(rc.name||'')+'" '+(p.company||''))}`;
+          const rcLu=`https://www.lusha.com/search/person/?firstName=${encodeURIComponent((rc.name||'').split(' ')[0])}&lastName=${encodeURIComponent((rc.name||'').split(' ').slice(1).join(' '))}&company=${encodeURIComponent(p.company||'')}`;
+          const rcEm=rc.email_guess&&rc.email_guess!=='null'?`<a href="mailto:${rc.email_guess}" class="cl cl-em" style="font-size:10px;">✉</a>`:'';
+          return `<div class="rc-row"><span class="rcb ${rcMap[rc.region]||'rcb-emea'}">${rc.region||'?'}</span><div class="rc-info"><div class="rc-name">${rc.name||'?'}</div><div class="rc-title">${rc.title||''}</div>${rc.note?`<div class="rc-note">${rc.note}</div>`:''}<div class="clinks"><a href="${rcLi}" target="_blank" class="cl cl-li" style="font-size:10px;">Google ↗</a><a href="${rcLu}" target="_blank" class="cl cl-lu" style="font-size:10px;">Lusha ↗</a>${rcEm}</div></div></div>`;
+        }).join('')}
+      </div>` : '';
+
+    return `<div class="card" style="animation-delay:${i*.05}s">
+      <div class="card-top"><div class="co-name">${p.company||'—'}</div><div class="badge ${sc}">${p.score||'MED'} FIT</div></div>
+      <div class="tags">
+        <span class="tag t-cat">${p.vertical||v}</span>${mkts}
+        <span class="tag t-stg">${p.stage||'Growth'}</span>
+        <span class="tag t-saas">B2B SaaS</span>
+      </div>
+      <div class="info2">
+        <div class="ii"><div class="il">HQ</div><div class="iv">${p.hq||'—'}</div></div>
+        <div class="ii"><div class="il">ARR</div><div class="iv">${p.arr_estimate||'—'}</div></div>
+      </div>
+      ${(p.explicit_channel_intent && p.explicit_channel_intent !== 'null') ? `
+      <div class="intent-box">
+        <strong>🎯 Explicit Channel Intent —</strong> ${p.explicit_channel_intent}
+      </div>` : ''}
+      <div class="sig-row">
+        <strong>Signal →</strong> ${p.expansion_signal||'No signal found'} ${db}
+        <div style="margin-top:5px;">${srcHtml}</div>
+      </div>
+      <div class="cbox">
+        ${hasName
+          ? `<div class="cn">${p.contact_name}</div><div class="ct">${p.contact_title||'—'}</div>`
+          : `<div class="cn" style="color:var(--warn);font-size:12px;">⚠ Contact unverified</div><div class="ct">Search below for ${role}</div>`}
+        <div class="clinks" style="margin-top:7px;">
+          <a href="${liHref}" target="_blank" class="cl cl-li">${hasName?'👤 Google':'🔍 Search Role'}</a>
+          <a href="${coHref}" target="_blank" class="cl cl-li" style="background:#0a1020;">🏢 Company</a>
+          <a href="${lushaHref}" target="_blank" class="cl cl-lu">⚡ Lusha</a>
+          ${email?`<a href="${emHref}" class="cl cl-em">✉ ${email}</a>`:`<a href="${emHref}" target="_blank" class="cl cl-em">✉ Find</a>`}
+        </div>
+      </div>
+      ${rcHtml}
+      <div class="card-foot">
+        ${pBtn}
+        <button class="ab ab-pur" onclick="qOut(${i})">📌 Flag</button>
+        <a href="https://www.google.com/search?q=${encodeURIComponent((p.company||'')+' channel partner 2026')}&tbs=qdr:m6" target="_blank" class="ab">News ↗</a>
+      </div>
+    </div>`;
+  }).join('');
+  area.innerHTML = hdr + `<div class="grid">${cards}</div>`;
+}
+
+function togRC(el) {
+  const l = el.nextElementSibling;
+  const arr = el.querySelector('.rc-arr');
+  l.classList.toggle('on');
+  arr.style.transform = l.classList.contains('on') ? 'rotate(180deg)' : '';
+}
+
+// ===== OUTREACH: LinkedIn + Email =====
+var wlLast = [];
+const LI_SK = 'kinshyp_outreach_v1';
+let liQ = [];
+let liTab = 'li';
+let liSettings = { sender: 'Anurup, Founder at Kinshyp', tone: 'consultative', hook: 'speed to market through pre-vetted regional partners' };
+const liPick = {};
+const LI_HOOKS = [
+  'speed to market through pre-vetted regional partners',
+  'no upfront cost to build a channel',
+  'local market and language expertise',
+  'compliance driven demand such as NIS2 in Europe',
+  'a low risk pilot in one market first'
+];
+const LI_TONES = [['consultative', 'Consultative'], ['direct', 'Direct'], ['warm', 'Warm intro']];
+const LI_STATUS = { flagged: 'Flagged', contact: 'Contact found', drafted: 'Drafted', approved: 'Approved', sent: 'Sent' };
+const LI_ABOUT = 'Kinshyp is an AI-first channel distributor that helps B2B SaaS and AI companies recruit and activate regional channel partners (VARs, MSSPs, SIs and distributors) across Asia, the Middle East and Europe.';
+
+const LI_CONTACT_SYS = `You find the right LinkedIn decision makers at a B2B SaaS or AI company for outreach by Kinshyp, a channel partner recruitment firm.
+
+Target roles in priority order: Head, VP or Director of Partnerships, Channel or Alliances; Chief Revenue Officer or VP Sales; Founder, Co-founder or CEO. For companies with ARR under about 20 million dollars, the Founder or CEO is usually the right person when no partnerships leader exists.
+
+STRICT RULES:
+1. Use web search. Never guess or invent a person. Only return people whose name and CURRENT role you found in search results (company site, LinkedIn, press, interviews, funding news).
+2. Prefer sources from the last 6 months. If a person appears to have left the company, do not return them.
+3. linkedin_url must be a linkedin.com/in/ profile URL that appeared in your search results. If you did not see one, use an empty string. Never construct a URL from a name.
+4. evidence_url is the page where you confirmed the name and role.
+5. Return at most 3 people, best first, using different roles where possible.
+6. Output ONLY a JSON object with no markdown and no text before or after it:
+{"candidates":[{"name":"","title":"","role_type":"partner_head|cro|founder_ceo|other","linkedin_url":"","evidence_url":"","confidence":"high|medium|low","reason":"one short sentence on why this person is the right recipient"}]}
+If you cannot find anyone with confidence, return {"candidates":[]}.`;
+
+const LI_DRAFT_SYS = `You write LinkedIn outreach for Kinshyp. ${LI_ABOUT}
+
+Write as the sender, in first person. Rules:
+1. The connection note must be 300 characters or fewer, counting every character. Aim for 220 to 280.
+2. Reference one specific, true detail from the context given. Never invent facts, numbers or events.
+3. Tailor to the recipient role: partnership or channel heads care about recruiting and activating partners quickly, CROs care about pipeline in new regions, founders and CEOs care about entering new markets without building a local team.
+4. No pitch dump, no flattery, no "I hope this finds you well", no emojis, no hashtags, no em dashes or en dashes. Write "I am" and never "I'm".
+5. End with a soft reason to connect, not a meeting request.
+6. Also write a follow-up message of 450 characters or fewer, to be sent after they accept, with a light ask for a 15 minute call.
+Return ONLY a JSON object with no markdown: {"note":"","followup":""}`;
+
+const LI_EMAIL_SYS = `You write short B2B outreach emails for Kinshyp. ${LI_ABOUT}
+
+Rules: under 120 words, specific to the company and the context given, never invent facts, no generic openers, no em dashes or en dashes, write "I am" and never "I'm", end with a soft ask for a 15 minute call, sign off with the sender name.
+Return ONLY a JSON object with no markdown: {"subject":"","body":""}`;
+
+function liSave() { try { localStorage.setItem(LI_SK, JSON.stringify({ q: liQ, s: liSettings })); } catch (e) {} }
+function liLoad() {
+  try {
+    const r = localStorage.getItem(LI_SK);
+    if (r) { const d = JSON.parse(r); liQ = d.q || []; if (d.s) { for (const k in d.s) liSettings[k] = d.s[k]; } }
+  } catch (e) {}
+  liQ.forEach(function(i) { i.busy = ''; });
+}
+liLoad();
+
+function liEl(tag, attrs, kids) {
+  const el = document.createElement(tag);
+  if (attrs) {
+    for (const k in attrs) {
+      const v = attrs[k];
+      if (v === null || v === undefined || v === false) continue;
+      if (k === 'class') el.className = v;
+      else if (k === 'text') el.textContent = v;
+      else if (k.indexOf('on') === 0 && typeof v === 'function') el.addEventListener(k.substring(2), v);
+      else el.setAttribute(k, v === true ? '' : v);
+    }
+  }
+  if (kids) {
+    (Array.isArray(kids) ? kids : [kids]).forEach(function(c) {
+      if (c === null || c === undefined || c === false) return;
+      el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+    });
+  }
+  return el;
+}
+
+function liToast(msg) {
+  const t = liEl('div', { class: 'li-toast', text: msg });
+  document.body.appendChild(t);
+  setTimeout(function() { if (t.parentNode) t.parentNode.removeChild(t); }, 2600);
+}
+
+function liCopy(text, btn) {
+  function done() {
+    if (btn) { const old = btn.textContent; btn.textContent = 'Copied'; setTimeout(function() { btn.textContent = old; }, 1800); }
+  }
+  function fallback() {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); done(); } catch (e) { liToast('Copy failed. Select the text and copy it manually.'); }
+    document.body.removeChild(ta);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, fallback); } else { fallback(); }
+}
+
+function liGet(id) { return liQ.filter(function(i) { return i.id === id; })[0] || null; }
+function liExists(name) { const n = String(name || '').toLowerCase(); return liQ.some(function(c) { return c.company.toLowerCase() === n; }); }
+function liChosen(it) { return (it.chosen >= 0 && it.candidates[it.chosen]) ? it.candidates[it.chosen] : null; }
+function liSyncStatus(it) {
+  if (it.status === 'approved' || it.status === 'sent') return;
+  if ((it.note || '').trim()) it.status = 'drafted';
+  else if (liChosen(it)) it.status = 'contact';
+  else it.status = 'flagged';
+}
+function liSearchUrl(name, company) { return 'https://www.linkedin.com/search/results/people/?keywords=' + encodeURIComponent(name + ' ' + company); }
+function liClean(t) { return String(t || '').replace(/\s*[\u2014\u2013]\s*/g, ', ').replace(/\bI'm\b/g, 'I am').replace(/P2P Connect/g, 'Kinshyp').trim(); }
+
+function liNormUrl(u) {
+  try {
+    const x = new URL(u);
+    let host = x.hostname.toLowerCase();
+    if (host.slice(-12) === 'linkedin.com') host = 'linkedin.com';
+    return host.replace(/^www\./, '') + decodeURIComponent(x.pathname).replace(/\/+$/, '').toLowerCase();
+  } catch (e) { return String(u || '').toLowerCase(); }
+}
+function liIsProfile(u) { return /^https?:\/\/([a-z]{2,3}\.)?linkedin\.com\/in\/[^\/\s?#]+/i.test(String(u || '')); }
+
+function liParseJson(txt) {
+  const c = String(txt || '').replace(/```json\s*/gi, '').replace(/```/g, '');
+  const tries = [];
+  const s = c.indexOf('{'), e = c.lastIndexOf('}');
+  if (s > -1 && e > s) tries.push(c.substring(s, e + 1));
+  const objs = [];
+  let depth = 0, start = -1, inStr = false, esc = false;
+  for (let i = 0; i < c.length; i++) {
+    const ch = c[i];
+    if (inStr) { if (esc) esc = false; else if (ch === '\\') esc = true; else if (ch === '"') inStr = false; continue; }
+    if (ch === '"') { inStr = true; continue; }
+    if (ch === '{') { if (depth === 0) start = i; depth++; }
+    else if (ch === '}') { depth--; if (depth === 0 && start > -1) { objs.push(c.substring(start, i + 1)); start = -1; } if (depth < 0) depth = 0; }
+  }
+  for (let k = objs.length - 1; k >= 0; k--) tries.push(objs[k]);
+  for (let t = 0; t < tries.length; t++) {
+    const cand = tries[t];
+    try { return JSON.parse(cand); } catch (e1) {}
+    try { return JSON.parse(cand.replace(/,\s*([}\]])/g, '$1')); } catch (e2) {}
+  }
+  return null;
+}
+
+async function liApi(system, userText, useSearch, maxTokens) {
+  const msgs = [{ role: 'user', content: userText }];
+  const cfg = { model: 'claude-sonnet-4-20250514', max_tokens: maxTokens || 3000, system: system };
+  if (useSearch) cfg.tools = [{ type: 'web_search_20250305', name: 'web_search', max_uses: 6 }];
+  let text = '';
+  const urls = {};
+  for (let turn = 0; turn < 6; turn++) {
+    const res = await apiFetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(Object.assign({}, cfg, { messages: msgs }))
+    });
+    if (!res.ok) { const t = await res.text(); throw new Error('API ' + res.status + ': ' + t.substring(0, 160)); }
+    const d = await res.json();
+    d.content.forEach(function(b) {
+      if (b.type === 'text') text += b.text;
+      if (b.type === 'web_search_tool_result' && Array.isArray(b.content)) {
+        b.content.forEach(function(r) { if (r && r.url) urls[liNormUrl(r.url)] = r.url; });
+      }
+    });
+    if (d.stop_reason === 'pause_turn') { msgs.push({ role: 'assistant', content: d.content }); continue; }
+    break;
+  }
+  return { text: text, urls: urls };
+}
+
+// ----- flagging -----
+function liFromScan(p) {
+  const seed = [];
+  if (p.contact_name && p.contact_name !== 'null' && String(p.contact_name).length > 2) {
+    seed.push({ name: p.contact_name, title: p.contact_title || '', role_type: 'other', linkedin_url: '', verified: false, evidence_url: '', confidence: 'low', reason: 'Named in the scan. Confirm on LinkedIn before sending.' });
+  }
+  return {
+    company: p.company, domain: '', vertical: p.vertical || '', markets: p.target_markets || [],
+    signal: p.expansion_signal || '', signal_date: p.signal_date || '',
+    source_url: (p.signal_source_url && p.signal_source_url !== 'null') ? p.signal_source_url : '', source_name: p.signal_source_name || '',
+    seed: seed
+  };
+}
+function liFromWatch(r) {
+  const seed = [];
+  const tc = r.top_contact;
+  if (tc && tc.name && tc.name !== 'null') {
+    seed.push({ name: tc.name, title: tc.title || '', role_type: 'other', linkedin_url: '', verified: false, evidence_url: '', confidence: 'low', reason: 'Named in the watchlist analysis. Confirm on LinkedIn before sending.' });
+  }
+  let sig = (r.explicit_channel_intent && r.explicit_channel_intent !== 'null') ? r.explicit_channel_intent : '';
+  if (!sig && Array.isArray(r.signals_found)) {
+    const f = r.signals_found.filter(function(s) { return s.found && s.detail && s.detail !== 'null'; })[0];
+    if (f) sig = f.signal + ': ' + f.detail;
+  }
+  if (!sig) sig = r.icp_verdict || '';
+  return {
+    company: r.company, domain: r.domain || '', vertical: r.vertical || '', markets: r.target_markets_found || [],
+    signal: sig, signal_date: r.signal_date || '',
+    source_url: (r.signal_source_url && r.signal_source_url !== 'null') ? r.signal_source_url : '', source_name: r.signal_source_name || '',
+    seed: seed
+  };
+}
+function liFlag(c) {
+  if (!c.company || liExists(c.company)) return false;
+  const it = {
+    id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    company: c.company, domain: c.domain || '', vertical: c.vertical || '', markets: c.markets || [],
+    signal: c.signal || '', signal_date: c.signal_date || '', source_url: c.source_url || '', source_name: c.source_name || '',
+    status: 'flagged', candidates: c.seed || [], chosen: (c.seed && c.seed.length) ? 0 : -1,
+    note: '', followup: '', msg: '', busy: '', email: { subject: '', body: '' }, sentAt: null
+  };
+  liSyncStatus(it);
+  liQ.push(it);
+  liSave(); liUpdateBadge();
+  return true;
+}
+function qOut(i) {
+  const p = pData[i];
+  if (!p) return;
+  const ok = liFlag(liFromScan(p));
+  liToast(ok ? p.company + ' flagged. Open the Outreach tab to continue.' : p.company + ' is already in Outreach.');
+}
+function liFlagWatch(i) {
+  const r = wlLast[i];
+  if (!r) return;
+  const ok = liFlag(liFromWatch(r));
+  liToast(ok ? r.company + ' flagged. Open the Outreach tab to continue.' : r.company + ' is already in Outreach.');
+}
+function liKnown() {
+  const list = [];
+  const seen = {};
+  pData.forEach(function(p, i) { if (p && p.company && !seen[p.company.toLowerCase()]) { seen[p.company.toLowerCase()] = 1; list.push({ src: 'scan', idx: i, name: p.company, sub: (p.vertical || '') + (p.score ? ' · ' + p.score + ' fit' : '') }); } });
+  (wlLast || []).forEach(function(r, i) { if (r && r.company && !seen[r.company.toLowerCase()]) { seen[r.company.toLowerCase()] = 1; list.push({ src: 'watch', idx: i, name: r.company, sub: 'Watchlist' + (r.icp_score ? ' · ICP ' + r.icp_score + '%' : '') }); } });
+  return list.filter(function(k) { return !liExists(k.name); });
+}
+function liRemove(id) { liQ = liQ.filter(function(i) { return i.id !== id; }); liSave(); liRender(); }
+function liUpdateBadge() {
+  const n = liQ.filter(function(i) { return i.status !== 'sent'; }).length;
+  const tabs = document.querySelectorAll('.tab');
+  if (tabs[2]) tabs[2].textContent = '✉ Outreach' + (n ? ' (' + n + ')' : '');
+}
+
+// ----- actions -----
+async function liFindContact(id) {
+  const it = liGet(id);
+  if (!it) return;
+  it.busy = 'Searching for the right contact...'; it.msg = ''; liRender();
+  try {
+    const user = 'Company: ' + it.company + (it.domain ? ' (' + it.domain + ')' : '') +
+      '\nVertical: ' + (it.vertical || 'B2B SaaS') +
+      '\nContext: ' + (it.signal || 'Expanding into new markets and building a channel') +
+      '\nFind the best people to contact about channel partnerships and market expansion.';
+    const r = await liApi(LI_CONTACT_SYS, user, true, 3500);
+    const j = liParseJson(r.text);
+    const raw = (j && Array.isArray(j.candidates)) ? j.candidates : [];
+    const cands = raw.slice(0, 3).map(function(c) {
+      const url = (c.linkedin_url && liIsProfile(c.linkedin_url) && r.urls[liNormUrl(c.linkedin_url)]) ? c.linkedin_url : '';
+      const ev = (c.evidence_url && r.urls[liNormUrl(c.evidence_url)]) ? c.evidence_url : '';
+      return { name: String(c.name || '').trim(), title: String(c.title || '').trim(), role_type: c.role_type || 'other', linkedin_url: url, verified: !!url, evidence_url: ev, confidence: c.confidence || 'low', reason: String(c.reason || '') };
+    }).filter(function(c) { return c.name && c.name.toLowerCase() !== 'null'; });
+    if (cands.length) {
+      it.candidates = cands; it.chosen = 0; it.msg = '';
+    } else {
+      it.msg = 'No verified contact found. Add the right person manually below.';
+    }
+    liSyncStatus(it);
+  } catch (e) { it.msg = 'Contact search failed: ' + e.message; }
+  it.busy = ''; liSave(); liRender();
+}
+
+async function liDraft(id) {
+  const it = liGet(id);
+  if (!it) return;
+  const c = liChosen(it);
+  if (!c) { it.msg = 'Choose a recipient first.'; liRender(); return; }
+  it.busy = 'Drafting message...'; it.msg = ''; liRender();
+  try {
+    const toneLabel = (LI_TONES.filter(function(t) { return t[0] === liSettings.tone; })[0] || ['', 'Consultative'])[1];
+    const user = [
+      'Sender: ' + liSettings.sender,
+      'Tone: ' + toneLabel,
+      'Value angle to weave in lightly: ' + liSettings.hook,
+      'Recipient: ' + c.name + ', ' + (c.title || 'role unknown') + ' (' + (c.role_type || 'other') + ')',
+      'Company: ' + it.company + (it.domain ? ' (' + it.domain + ')' : ''),
+      'Vertical: ' + (it.vertical || 'B2B SaaS'),
+      'Target markets: ' + ((it.markets || []).join(', ') || 'Asia, Middle East, Europe'),
+      'Context and reason to reach out: ' + (it.signal || 'Expanding into new markets and likely building a channel'),
+      it.signal_date ? 'Signal date: ' + it.signal_date : ''
+    ].filter(Boolean).join('\n');
+    const r = await liApi(LI_DRAFT_SYS, user, false, 1200);
+    const j = liParseJson(r.text);
+    if (!j || !j.note) throw new Error('The model did not return a message. Try again.');
+    let note = liClean(j.note);
+    let follow = liClean(j.followup || '');
+    if (note.length > 300) {
+      const r2 = await liApi(LI_DRAFT_SYS, user + '\n\nThe previous note was ' + note.length + ' characters. Rewrite it to 270 characters or fewer.', false, 1000);
+      const j2 = liParseJson(r2.text);
+      if (j2 && j2.note) { note = liClean(j2.note); if (j2.followup) follow = liClean(j2.followup); }
+    }
+    it.note = note; it.followup = follow;
+    liSyncStatus(it);
+  } catch (e) { it.msg = 'Drafting failed: ' + e.message; }
+  it.busy = ''; liSave(); liRender();
+}
+
+function liCanApprove(it) { return !!liChosen(it) && it.note.trim().length > 0 && it.note.length <= 300; }
+function liApprove(id) {
+  const it = liGet(id);
+  if (!it || !liCanApprove(it)) return;
+  const c = liChosen(it);
+  it.status = 'approved';
+  it.approved = { name: c.name, title: c.title, url: c.verified ? c.linkedin_url : '', note: it.note.trim(), followup: (it.followup || '').trim() };
+  liSave(); liRender(); liToast('Approved. It is now in Ready to send.');
+}
+function liUnapprove(id) { const it = liGet(id); if (!it) return; it.status = 'contact'; it.approved = null; liSyncStatus(it); liSave(); liRender(); }
+function liMarkSent(id) { const it = liGet(id); if (!it) return; it.status = 'sent'; it.sentAt = Date.now(); liSave(); liRender(); }
+function liMarkAllSent() { liQ.forEach(function(it) { if (it.status === 'approved') { it.status = 'sent'; it.sentAt = Date.now(); } }); liSave(); liRender(); }
+
+function liAddManual(id, name, title, url) {
+  const it = liGet(id);
+  name = String(name || '').trim();
+  if (!it || !name) return;
+  url = String(url || '').trim();
+  const good = liIsProfile(url);
+  it.candidates.push({ name: name, title: String(title || '').trim(), role_type: 'other', linkedin_url: good ? url : '', verified: good, evidence_url: '', confidence: 'high', reason: 'Added by you.' });
+  it.chosen = it.candidates.length - 1;
+  liSyncStatus(it); liSave(); liRender();
+}
+
+async function liBulkFind() {
+  const todo = liQ.filter(function(i) { return !i.candidates.length && i.status === 'flagged'; });
+  if (!todo.length) { liToast('Every flagged company already has a contact.'); return; }
+  for (let k = 0; k < todo.length; k++) { await liFindContact(todo[k].id); if (k < todo.length - 1) await liSleep(5000); }
+}
+async function liBulkDraft() {
+  const todo = liQ.filter(function(i) { return liChosen(i) && !i.note.trim() && (i.status === 'contact' || i.status === 'flagged'); });
+  if (!todo.length) { liToast('Nothing to draft. Find contacts first.'); return; }
+  for (let k = 0; k < todo.length; k++) { await liDraft(todo[k].id); if (k < todo.length - 1) await liSleep(3000); }
+}
+
+function liPacket() {
+  const items = liQ.filter(function(i) { return i.status === 'approved' && i.approved; });
+  const L = [];
+  L.push('Send these approved LinkedIn messages from my LinkedIn account using Claude in Chrome. I have reviewed and approved the exact text below.');
+  L.push('');
+  L.push('Rules:');
+  L.push('1. Open each profile. If there is no profile URL, search LinkedIn for the name and company and continue only if there is exactly one clear match.');
+  L.push('2. Before sending, confirm the name and current company on the profile match what I listed. If anything differs or is unclear, skip that person and tell me why.');
+  L.push('3. If we are not connected: click Connect (use the More menu if needed), choose Add a note, paste the NOTE exactly as written, and send.');
+  L.push('4. If we are already connected: do not send the note. Send the FOLLOW-UP as a direct message instead.');
+  L.push('5. Wait 60 to 90 seconds between people. Stop at once if LinkedIn shows a warning, a captcha or a limit message.');
+  L.push('6. Send nothing that is not listed here. When finished, report sent, skipped or failed for each person.');
+  L.push('');
+  items.forEach(function(it, n) {
+    const a = it.approved;
+    L.push((n + 1) + '. Company: ' + it.company);
+    L.push('   Person: ' + a.name + (a.title ? ', ' + a.title : ''));
+    L.push('   Profile: ' + (a.url ? a.url : 'not verified, search LinkedIn for "' + a.name + ' ' + it.company + '"'));
+    L.push('   NOTE (' + a.note.length + ' characters): ' + a.note);
+    if (a.followup) L.push('   FOLLOW-UP: ' + a.followup);
+    L.push('');
+  });
+  return L.join('\n');
+}
+
+// ----- email -----
+async function liDraftEmail(id) {
+  const it = liGet(id);
+  if (!it) return;
+  const c = liChosen(it);
+  it.busy = 'Drafting email...'; it.msg = ''; liRender();
+  try {
+    const toneLabel = (LI_TONES.filter(function(t) { return t[0] === liSettings.tone; })[0] || ['', 'Consultative'])[1];
+    const user = [
+      'Sender: ' + liSettings.sender,
+      'Tone: ' + toneLabel,
+      'Value angle: ' + liSettings.hook,
+      'Recipient: ' + (c ? c.name + ', ' + (c.title || '') : 'the partnerships or commercial lead'),
+      'Company: ' + it.company,
+      'Vertical: ' + (it.vertical || 'B2B SaaS'),
+      'Target markets: ' + ((it.markets || []).join(', ') || 'Asia, Middle East, Europe'),
+      'Context: ' + (it.signal || 'Expanding into new markets and likely building a channel')
+    ].join('\n');
+    const r = await liApi(LI_EMAIL_SYS, user, false, 1200);
+    const j = liParseJson(r.text);
+    if (!j || !j.body) throw new Error('The model did not return an email. Try again.');
+    it.email = { subject: liClean(j.subject || ''), body: liClean(j.body) };
+  } catch (e) { it.msg = 'Drafting failed: ' + e.message; }
+  it.busy = ''; liSave(); liRender();
+}
+
+// ----- rendering -----
+function liSetTab(t) { liTab = t; liRender(); }
+function fillPSL() { liRender(); }
+
+function liRender() {
+  const root = document.getElementById('liRoot');
+  if (!root) return;
+  document.getElementById('liSt-li').classList.toggle('on', liTab === 'li');
+  document.getElementById('liSt-em').classList.toggle('on', liTab === 'em');
+  liUpdateBadge();
+  root.textContent = '';
+  root.appendChild(liSettingsBox());
+  if (liTab === 'li') liRenderLinkedIn(root); else liRenderEmail(root);
+}
+
+function liSettingsBox() {
+  const toneLabel = (LI_TONES.filter(function(t) { return t[0] === liSettings.tone; })[0] || ['', 'Consultative'])[1];
+  const box = liEl('details', { class: 'li-box' });
+  box.appendChild(liEl('summary', { class: 'li-sum', text: 'Message settings: ' + liSettings.sender + ' · ' + toneLabel }));
+  const sender = liEl('input', { type: 'text', oninput: function() { liSettings.sender = sender.value; }, onchange: liSave });
+  sender.value = liSettings.sender;
+  const hook = liEl('select', { onchange: function() { liSettings.hook = hook.value; liSave(); } });
+  LI_HOOKS.forEach(function(h) { const o = liEl('option', { value: h, text: h }); if (h === liSettings.hook) o.selected = true; hook.appendChild(o); });
+  const tones = liEl('div', { class: 'li-row' });
+  LI_TONES.forEach(function(t) {
+    tones.appendChild(liEl('button', { class: 'li-btn' + (liSettings.tone === t[0] ? ' pri' : ''), text: t[1], onclick: function() { liSettings.tone = t[0]; liSave(); liRender(); } }));
+  });
+  box.appendChild(liEl('div', { class: 'li-set' }, [
+    liEl('div', null, [liEl('span', { class: 'li-lbl', text: 'Sender name and title' }), sender]),
+    liEl('div', null, [liEl('span', { class: 'li-lbl', text: 'Value angle' }), hook])
+  ]));
+  box.appendChild(liEl('span', { class: 'li-lbl', text: 'Tone' }));
+  box.appendChild(tones);
+  return box;
+}
+
+function liPickerBox() {
+  const box = liEl('div', { class: 'li-box' });
+  box.appendChild(liEl('h3', { text: 'Choose companies for outreach' }));
+  box.appendChild(liEl('div', { class: 'li-hint', text: 'Pick from your latest scan and watchlist results, or use the Flag button on any card. Flagged companies appear below.' }));
+  const known = liKnown();
+  if (known.length) {
+    const list = liEl('div', { class: 'li-pick' });
+    known.forEach(function(k) {
+      const key = k.src + ':' + k.idx;
+      const cb = liEl('input', { type: 'checkbox', onchange: function() { liPick[key] = cb.checked; } });
+      cb.checked = !!liPick[key];
+      list.appendChild(liEl('label', null, [cb, liEl('span', { text: k.name }), liEl('span', { class: 'li-hint', text: k.sub })]));
+    });
+    box.appendChild(list);
+    box.appendChild(liEl('div', { class: 'li-row' }, [
+      liEl('button', { class: 'li-btn pri', text: 'Flag selected', onclick: function() {
+        let n = 0;
+        known.forEach(function(k) {
+          if (!liPick[k.src + ':' + k.idx]) return;
+          const ok = k.src === 'scan' ? liFlag(liFromScan(pData[k.idx])) : liFlag(liFromWatch(wlLast[k.idx]));
+          if (ok) n++;
+        });
+        for (const key in liPick) delete liPick[key];
+        liToast(n ? n + ' compan' + (n === 1 ? 'y' : 'ies') + ' flagged' : 'Select at least one company');
+        liRender();
+      } }),
+      liEl('button', { class: 'li-btn', text: 'Select all', onclick: function() { known.forEach(function(k) { liPick[k.src + ':' + k.idx] = true; }); liRender(); } })
+    ]));
+  } else {
+    box.appendChild(liEl('div', { class: 'li-hint', style: 'margin-top:10px;', text: 'No scan or watchlist results yet. Run a scan or analyse companies in the Watchlist, or add a company by name below.' }));
+  }
+  const nameIn = liEl('input', { type: 'text', placeholder: 'Add a company by name', onkeydown: function(e) { if (e.key === 'Enter') add(); } });
+  function add() {
+    const v = nameIn.value.trim();
+    if (!v) return;
+    const ok = liFlag({ company: v, seed: [] });
+    liToast(ok ? v + ' flagged' : v + ' is already in Outreach');
+    liRender();
+  }
+  box.appendChild(liEl('div', { class: 'li-row' }, [nameIn, liEl('button', { class: 'li-btn', text: '+ Add', onclick: add })]));
+  return box;
+}
+
+function liPipelineBox() {
+  const counts = {};
+  Object.keys(LI_STATUS).forEach(function(k) { counts[k] = 0; });
+  liQ.forEach(function(i) { counts[i.status] = (counts[i.status] || 0) + 1; });
+  const box = liEl('div', { class: 'li-box li-pipe' });
+  Object.keys(LI_STATUS).forEach(function(k) {
+    box.appendChild(liEl('span', { class: 'li-chip' }, [LI_STATUS[k], liEl('b', { text: String(counts[k]) })]));
+  });
+  box.appendChild(liEl('button', { class: 'li-btn', text: 'Find contacts for all flagged', onclick: liBulkFind }));
+  box.appendChild(liEl('button', { class: 'li-btn', text: 'Draft all messages', onclick: liBulkDraft }));
+  return box;
+}
+
+function liReadyBox() {
+  const ready = liQ.filter(function(i) { return i.status === 'approved' && i.approved; });
+  const box = liEl('div', { class: 'li-box li-ready' });
+  box.appendChild(liEl('h3', { text: 'Ready to send (' + ready.length + ')' }));
+  if (!ready.length) {
+    box.appendChild(liEl('div', { class: 'li-hint', text: 'Approve a message on a card below and it will appear here.' }));
+    return box;
+  }
+  const packet = liPacket();
+  const pre = liEl('div', { class: 'li-pre', text: packet });
+  const copyBtn = liEl('button', { class: 'li-btn pri', text: 'Copy send instructions for Claude', onclick: function() { liCopy(packet, copyBtn); } });
+  box.appendChild(liEl('div', { class: 'li-row' }, [
+    copyBtn,
+    liEl('button', { class: 'li-btn', text: 'Preview', onclick: function() { pre.classList.toggle('on'); } }),
+    liEl('button', { class: 'li-btn', text: 'Mark all as sent', onclick: function() { if (confirm('Mark all approved messages as sent?')) liMarkAllSent(); } })
+  ]));
+  box.appendChild(pre);
+  box.appendChild(liEl('div', { class: 'li-steps', text: '1. Click Copy send instructions.  2. Paste it into Claude in Cowork with Claude in Chrome connected and LinkedIn open and logged in.  3. Claude opens each profile, checks the person matches, sends your approved text from your account and reports back.  4. Come back and click Mark all as sent.' }));
+  if (ready.length > 15) box.appendChild(liEl('div', { class: 'li-msg', text: 'That is a large batch. LinkedIn can restrict accounts that send many requests quickly, so consider sending about 10 to 15 a day.' }));
+  return box;
+}
+
+function liSection(title, kids) {
+  return liEl('div', { class: 'li-sec' }, [liEl('div', { class: 'li-sec-t', text: title })].concat(kids));
+}
+
+function liRecipient(it, locked) {
+  const kids = [];
+  const row = liEl('div', { class: 'li-row', style: 'margin-top:0;' });
+  row.appendChild(liEl('button', { class: 'li-btn pri', text: it.candidates.length ? 'Search again' : 'Find CEO, Founder or Partner head', disabled: (locked || it.busy) ? true : null, onclick: function() { liFindContact(it.id); } }));
+  kids.push(row);
+  it.candidates.forEach(function(c, idx) {
+    const radio = liEl('input', { type: 'radio', name: 'rc-' + it.id, disabled: locked ? true : null, onchange: function() { it.chosen = idx; liSyncStatus(it); liSave(); liRender(); } });
+    radio.checked = (it.chosen === idx);
+    const links = liEl('div', { class: 'li-links' });
+    if (c.verified && c.linkedin_url) links.appendChild(liEl('a', { href: c.linkedin_url, target: '_blank', rel: 'noopener', class: 'li-lk ok', text: 'LinkedIn profile ↗' }));
+    else links.appendChild(liEl('a', { href: liSearchUrl(c.name, it.company), target: '_blank', rel: 'noopener', class: 'li-lk', text: 'Profile link not verified, search ↗' }));
+    if (c.evidence_url) links.appendChild(liEl('a', { href: c.evidence_url, target: '_blank', rel: 'noopener', class: 'li-lk', text: 'Source ↗' }));
+    const confCls = c.confidence === 'high' ? 'hi' : (c.confidence === 'medium' ? 'md' : 'lo');
+    const roleLbl = { partner_head: 'Partner head', cro: 'CRO', founder_ceo: 'Founder or CEO', other: 'Contact' }[c.role_type] || 'Contact';
+    const body = liEl('div', { class: 'li-cand-b' }, [
+      liEl('div', { class: 'li-cand-n' }, [c.name, liEl('span', { class: 'li-pill', text: roleLbl }), liEl('span', { class: 'li-pill ' + confCls, text: c.confidence + ' confidence' })]),
+      liEl('div', { class: 'li-hint', text: c.title }),
+      c.reason ? liEl('div', { class: 'li-hint', text: c.reason }) : null,
+      links
+    ]);
+    kids.push(liEl('label', { class: 'li-cand' + (it.chosen === idx ? ' on' : '') }, [radio, body]));
+  });
+  if (!locked) {
+    const n = liEl('input', { type: 'text', placeholder: 'Full name' });
+    const t = liEl('input', { type: 'text', placeholder: 'Title' });
+    const u = liEl('input', { type: 'text', placeholder: 'LinkedIn profile URL (optional)' });
+    kids.push(liEl('details', { class: 'li-manual' }, [
+      liEl('summary', { text: 'Add the right person manually' }),
+      liEl('div', { class: 'li-manual-g' }, [n, t, u, liEl('button', { class: 'li-btn', text: 'Use this person', onclick: function() { liAddManual(it.id, n.value, t.value, u.value); } })])
+    ]));
+  }
+  return liSection('1. Recipient', kids);
+}
+
+function liMessage(it, locked) {
+  const kids = [];
+  const ctx = liEl('input', { type: 'text', placeholder: 'Reason to reach out (used in the message)', readonly: locked ? true : null, oninput: function() { it.signal = ctx.value; }, onchange: liSave });
+  ctx.value = it.signal || '';
+  kids.push(liEl('span', { class: 'li-lbl', text: 'Context used for the message' }));
+  kids.push(ctx);
+  const cnt = liEl('div', { class: 'li-cnt' });
+  const appr = liEl('button', { class: 'li-btn pri', text: 'Approve for sending', onclick: function() { liApprove(it.id); } });
+  function refresh() {
+    cnt.textContent = it.note.length + '/300';
+    cnt.classList.toggle('over', it.note.length > 300);
+    if (locked) appr.disabled = true; else appr.disabled = !liCanApprove(it);
+  }
+  const note = liEl('textarea', { class: 'li-ta', rows: '4', placeholder: 'Click Draft message, or write your own connection note here.', readonly: locked ? true : null,
+    oninput: function() { it.note = note.value; liSyncStatus(it); refresh(); }, onchange: liSave });
+  note.value = it.note;
+  const follow = liEl('textarea', { class: 'li-ta', rows: '3', placeholder: 'Optional message to send after they accept, or if you are already connected.', readonly: locked ? true : null,
+    oninput: function() { it.followup = follow.value; }, onchange: liSave });
+  follow.value = it.followup || '';
+  kids.push(liEl('span', { class: 'li-lbl', text: 'Connection note (300 characters max)' }));
+  kids.push(note);
+  kids.push(cnt);
+  kids.push(liEl('span', { class: 'li-lbl', text: 'Follow-up message' }));
+  kids.push(follow);
+  refresh();
+  const row = liEl('div', { class: 'li-row' });
+  row.appendChild(liEl('button', { class: 'li-btn', text: it.note ? 'Regenerate draft' : 'Draft message', disabled: (locked || it.busy || !liChosen(it)) ? true : null, onclick: function() { liDraft(it.id); } }));
+  if (it.status === 'approved') {
+    row.appendChild(liEl('button', { class: 'li-btn', text: 'Edit again', onclick: function() { liUnapprove(it.id); } }));
+    row.appendChild(liEl('button', { class: 'li-btn pur', text: 'Mark as sent', onclick: function() { liMarkSent(it.id); } }));
+  } else if (it.status !== 'sent') {
+    row.appendChild(appr);
+  }
+  kids.push(row);
+  return liSection('2. Message and review', kids);
+}
+
+function liCard(it) {
+  const locked = (it.status === 'approved' || it.status === 'sent');
+  const card = liEl('div', { class: 'li-card st-' + it.status });
+  card.appendChild(liEl('div', { class: 'li-head' }, [
+    liEl('div', null, [liEl('div', { class: 'li-co', text: it.company }), liEl('div', { class: 'li-sub', text: [it.vertical, it.domain].filter(Boolean).join(' · ') })]),
+    liEl('div', { class: 'li-head-r' }, [
+      liEl('span', { class: 'li-badge b-' + it.status, text: LI_STATUS[it.status] || it.status }),
+      liEl('button', { class: 'li-x', title: 'Remove from outreach', text: '×', onclick: function() { liRemove(it.id); } })
+    ])
+  ]));
+  if (it.signal) {
+    const sig = liEl('div', { class: 'li-sig' }, [it.signal_date ? '[' + it.signal_date + '] ' : '', it.signal.length > 260 ? it.signal.substring(0, 260) + '...' : it.signal]);
+    if (it.source_url) { sig.appendChild(document.createTextNode(' ')); sig.appendChild(liEl('a', { href: it.source_url, target: '_blank', rel: 'noopener', class: 'li-lk ok', text: (it.source_name || 'Source') + ' ↗' })); }
+    card.appendChild(sig);
+  }
+  if (it.busy) card.appendChild(liEl('div', { class: 'li-busy', text: it.busy }));
+  if (it.msg) card.appendChild(liEl('div', { class: 'li-msg', text: it.msg }));
+  card.appendChild(liRecipient(it, locked));
+  card.appendChild(liMessage(it, locked));
+  return card;
+}
+
+function liRenderLinkedIn(root) {
+  root.appendChild(liPickerBox());
+  root.appendChild(liPipelineBox());
+  root.appendChild(liReadyBox());
+  if (!liQ.length) {
+    root.appendChild(liEl('div', { class: 'li-empty', text: 'No companies flagged yet. Pick companies above to start. For each one the agent finds the right CEO, Founder, Partner head or CRO, drafts a custom note, and waits for your approval.' }));
+    return;
+  }
+  liQ.forEach(function(it) { root.appendChild(liCard(it)); });
+}
+
+function liRenderEmail(root) {
+  root.appendChild(liEl('div', { class: 'li-box' }, [
+    liEl('h3', { text: 'Email drafts' }),
+    liEl('div', { class: 'li-hint', text: 'Drafts for the companies you flagged. Review, edit and copy. Nothing is sent from here. Find the contact on the LinkedIn tab to address the email to the right person.' })
+  ]));
+  if (!liQ.length) { root.appendChild(liEl('div', { class: 'li-empty', text: 'Flag companies first. They will show up here.' })); return; }
+  liQ.forEach(function(it) {
+    const c = liChosen(it);
+    const card = liEl('div', { class: 'li-card' });
+    card.appendChild(liEl('div', { class: 'li-head' }, [
+      liEl('div', null, [liEl('div', { class: 'li-co', text: it.company }), liEl('div', { class: 'li-sub', text: c ? c.name + (c.title ? ', ' + c.title : '') : 'No contact chosen yet' })]),
+      liEl('button', { class: 'li-btn', text: it.email.body ? 'Regenerate' : 'Draft email', disabled: it.busy ? true : null, onclick: function() { liDraftEmail(it.id); } })
+    ]));
+    if (it.busy) card.appendChild(liEl('div', { class: 'li-busy', text: it.busy }));
+    if (it.msg) card.appendChild(liEl('div', { class: 'li-msg', text: it.msg }));
+    if (it.email.body) {
+      const subj = liEl('input', { type: 'text', oninput: function() { it.email.subject = subj.value; }, onchange: liSave });
+      subj.value = it.email.subject;
+      const body = liEl('textarea', { class: 'li-ta', rows: '8', oninput: function() { it.email.body = body.value; }, onchange: liSave });
+      body.value = it.email.body;
+      const copyBtn = liEl('button', { class: 'li-btn', text: 'Copy email', onclick: function() { liCopy('Subject: ' + it.email.subject + '\n\n' + it.email.body, copyBtn); } });
+      card.appendChild(liEl('span', { class: 'li-lbl', text: 'Subject' }));
+      card.appendChild(subj);
+      card.appendChild(liEl('span', { class: 'li-lbl', text: 'Body' }));
+      card.appendChild(body);
+      card.appendChild(liEl('div', { class: 'li-row' }, [
+        copyBtn,
+        liEl('a', { class: 'li-btn', href: 'mailto:?subject=' + encodeURIComponent(it.email.subject) + '&body=' + encodeURIComponent(it.email.body), text: 'Open in mail app' })
+      ]));
+    }
+    root.appendChild(card);
+  });
+}
+
+liUpdateBadge();
+
+// ─── WATCHLIST ───────────────────────────────────────────
+let wlCompanies = [];
+const WL_SK = 'p2p_watchlist_v1';
+
+function wlLoadSaved() {
+  try { const r = localStorage.getItem(WL_SK); if(r){ const d=JSON.parse(r); wlCompanies=d.companies||[]; renderWlQueue(); } } catch(e){}
+}
+function wlSave() {
+  try { localStorage.setItem(WL_SK, JSON.stringify({companies:wlCompanies})); } catch(e){}
+}
+
+function wlParseNames(text) {
+  if (!text) return [];
+  const parts = String(text).split(/[\n\r,;\t|]+/);
+  const out = [];
+  for (let i = 0; i < parts.length; i++) {
+    let p = parts[i].trim();
+    p = p.replace(/^[\-\*\u2022>\s]+/, '');
+    p = p.replace(/^\d+[\.\)]\s+/, '');
+    p = p.replace(/^["'`]+|["'`]+$/g, '');
+    p = p.replace(/[<>]/g, '');
+    if (/^https?:\/\//i.test(p) || /^www\./i.test(p)) {
+      p = p.replace(/^https?:\/\//i, '').replace(/^www\./i, '').split('/')[0].split('.')[0];
+    }
+    p = p.trim();
+    if (p.length >= 2 && p.length <= 80) out.push(p);
+  }
+  return out;
+}
+
+function wlAddNames(names) {
+  let added = 0;
+  for (let i = 0; i < names.length; i++) {
+    const n = names[i];
+    const exists = wlCompanies.some(function(c) { return c.toLowerCase() === n.toLowerCase(); });
+    if (!exists) { wlCompanies.push(n); added++; }
+  }
+  if (added) { wlSave(); renderWlQueue(); }
+  return added;
+}
+
+function wlAdd() {
+  const inp = document.getElementById('wlInput');
+  const names = wlParseNames(inp.value);
+  if (!names.length) return;
+  const added = wlAddNames(names);
+  inp.value = '';
+  wlLog('> Added ' + added + ' new of ' + names.length + ' name(s) to the list', 'ok');
+}
+
+function wlClear() {
+  wlCompanies = [];
+  wlSave();
+  renderWlQueue();
+}
+
+function wlFileChosen(input) {
+  const f = input.files && input.files[0];
+  if (f) wlHandleImageFile(f);
+  input.value = '';
+}
+
+function wlHandleImageFile(file) {
+  if (!file || !file.type || file.type.indexOf('image/') !== 0) return;
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    const img = new Image();
+    img.onload = function() {
+      const maxDim = 1600;
+      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+      const w = Math.round(img.width * scale);
+      const h = Math.round(img.height * scale);
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      wlExtractFromImage(cv.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = function() {
+      document.getElementById('wlPreview').classList.add('on');
+      document.getElementById('wlPreviewInfo').textContent = 'Could not read that image. Try a PNG or JPG.';
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function wlParseJsonArray(txt) {
+  const c = String(txt || '').replace(/```json\s*/gi, '').replace(/```/g, '').trim();
+  const s = c.indexOf('['), e = c.lastIndexOf(']');
+  if (s > -1 && e > s) {
+    try {
+      const arr = JSON.parse(c.substring(s, e + 1));
+      if (Array.isArray(arr)) return arr.map(function(x) { return String(x); });
+    } catch (err) {}
+  }
+  return wlParseNames(c);
+}
+
+async function wlExtractFromImage(dataUrl) {
+  const prev = document.getElementById('wlPreview');
+  const info = document.getElementById('wlPreviewInfo');
+  document.getElementById('wlPreviewImg').src = dataUrl;
+  prev.classList.add('on');
+  info.textContent = 'Reading company names from the image...';
+  try {
+    const res = await apiFetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1500,
+        messages: [{ role: 'user', content: [
+          { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: dataUrl.split(',')[1] } },
+          { type: 'text', text: 'This image is a screenshot or photo that lists or mentions software, SaaS, or AI companies. For example a funding news list, an exhibitor list, a LinkedIn feed, an article, or a spreadsheet. Extract the name of every distinct company shown. Do not include people, job titles, investors, publications, or generic words. Return ONLY a JSON array of strings, for example ["Acme","Globex"]. If there are none, return [].' }
+        ] }]
+      })
+    });
+    if (!res.ok) throw new Error('API ' + res.status);
+    const d = await res.json();
+    const txt = d.content.filter(function(b) { return b.type === 'text'; }).map(function(b) { return b.text; }).join('');
+    const names = wlParseNames(wlParseJsonArray(txt).join('\n'));
+    if (!names.length) { info.textContent = 'No company names found in that image. Try a clearer or larger screenshot.'; return; }
+    const added = wlAddNames(names);
+    info.innerHTML = '';
+    const b = document.createElement('b');
+    b.textContent = 'Found ' + names.length + ' companies, added ' + added + ' new.';
+    info.appendChild(b);
+    info.appendChild(document.createElement('br'));
+    info.appendChild(document.createTextNode(names.join(', ')));
+    info.appendChild(document.createElement('br'));
+    info.appendChild(document.createTextNode('Remove any wrong ones with the x on the chips below.'));
+  } catch (e) {
+    info.textContent = 'Could not read the image: ' + e.message;
+  }
+}
+
+document.addEventListener('paste', function(e) {
+  const panel = document.getElementById('pnl-watch');
+  if (!panel || !panel.classList.contains('on')) return;
+  const cd = e.clipboardData;
+  if (!cd) return;
+  if (cd.items) {
+    for (let i = 0; i < cd.items.length; i++) {
+      const it = cd.items[i];
+      if (it.kind === 'file' && it.type.indexOf('image/') === 0) {
+        const f = it.getAsFile();
+        if (f) { e.preventDefault(); wlHandleImageFile(f); return; }
+      }
+    }
+  }
+  const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
+  if (tag !== 'input' && tag !== 'textarea') {
+    const txt = cd.getData('text');
+    const names = wlParseNames(txt);
+    if (names.length) {
+      e.preventDefault();
+      const added = wlAddNames(names);
+      wlLog('> Pasted ' + names.length + ' name(s), ' + added + ' new', 'ok');
+    }
+  }
+});
+
+(function() {
+  const dz = document.getElementById('wlDrop');
+  if (!dz) return;
+  ['dragenter', 'dragover'].forEach(function(ev) {
+    dz.addEventListener(ev, function(e) { e.preventDefault(); dz.classList.add('over'); });
+  });
+  ['dragleave', 'drop'].forEach(function(ev) {
+    dz.addEventListener(ev, function(e) { e.preventDefault(); dz.classList.remove('over'); });
+  });
+  dz.addEventListener('drop', function(e) {
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) wlHandleImageFile(f);
+  });
+})();
+
+function wlRemove(idx) {
+  wlCompanies.splice(idx, 1);
+  wlSave();
+  renderWlQueue();
+}
+
+function renderWlQueue() {
+  const q = document.getElementById('wlQueue');
+  if (!wlCompanies.length) { q.innerHTML='<span style="font-size:11px;color:var(--mut);">No companies added yet</span>'; return; }
+  q.innerHTML = wlCompanies.map((c,i)=>`
+    <div class="wl-chip">
+      <span>${c}</span>
+      <span class="rm" onclick="wlRemove(${i})">×</span>
+    </div>`).join('');
+}
+
+function wlLog(txt, cls) {
+  const b = document.getElementById('wlLog');
+  b.classList.add('on');
+  const d = document.createElement('div');
+  d.className = 'll '+(cls||'');
+  d.textContent = txt;
+  b.appendChild(d);
+  b.scrollTop = b.scrollHeight;
+}
+
+const WL_SYS = `You are an expert B2B channel partner analyst for Kinshyp.
+
+Kinshyp's ICP (Ideal Customer Profile):
+- B2B SaaS or AI company
+- ARR: $2M–$50M (seed to Series B/C)
+- Actively building or planning a channel partner program (VARs, MSSPs, SIs, resellers, distributors)
+- Looking to expand into Asia (India, SEA, ANZ), EU (DACH, Nordics, Benelux, Southern EU), or Middle East/GCC
+- Does NOT yet have established channel presence in those markets
+- Needs external help to recruit and activate regional partners
+
+Your task: Research the given company and score its fit against Kinshyp's ICP.
+
+RULES:
+1. Use web search to find real, current information about the company
+2. Find their actual domain/website
+3. Check for the 20 channel signals (partner program, funding, job postings, CRN/ChannelWeb coverage, etc.)
+4. Score ICP fit 0–100 based on how many signals match
+5. Be honest — if the company is too big, too small, already has channel, or is B2C → say so clearly
+
+Return ONLY raw JSON. Start with {. End with }. No markdown.
+
+Schema:
+{
+  "company": "name",
+  "domain": "company.com",
+  "description": "one line what they do",
+  "vertical": "specific sub-vertical",
+  "arr_estimate": "$XM–$XM or unknown",
+  "stage": "Seed/Series A/B/C/Growth",
+  "hq": "City, Country",
+  "target_markets_found": ["markets they're targeting"],
+  "icp_score": 0-100,
+  "icp_fit": "HIGH or MED or LOW",
+  "icp_verdict": "2-3 sentence honest assessment of fit for Kinshyp. Include why they are or aren't a good mandate candidate.",
+  "signals_found": [
+    {"signal": "signal name", "found": true/false, "detail": "specific evidence or null"}
+  ],
+  "explicit_channel_intent": "direct quote or summary if found, else null",
+  "top_contact": {"name": "verified name or null", "title": "title", "email": "email or null"},
+  "partner_program_url": "URL or null",
+  "signal_source_url": "most relevant article URL or null",
+  "signal_source_name": "publication name or null",
+  "signal_date": "Month Year of most recent signal",
+  "recommended_action": "Pursue mandate now / Monitor for 3 months / Not a fit — reason"
+}`;
+
+var wlFailed = [];
+var wlAcc = [];
+async function wlRun(onlyNames) {
+  const retrying = Array.isArray(onlyNames);
+  const names = retrying ? onlyNames : wlCompanies.slice();
+  if (!names.length) { alert('Add at least one company first.'); return; }
+  const btn = document.getElementById('wlRunBtn');
+  btn.disabled = true; btn.textContent = 'Analysing…';
+  document.getElementById('wlLog').innerHTML = '';
+  const retryBox = document.getElementById('wlRetry');
+  if (retryBox) retryBox.textContent = '';
+  if (!retrying) { wlAcc = []; document.getElementById('wlResults').innerHTML = ''; }
+  apiWaitHook = function(m) { wlLog(m, 'warn'); };
+  const failed = [];
+  for (let i = 0; i < names.length; i++) {
+    const co = names[i];
+    wlLog('> Analysing ' + co + ' (' + (i + 1) + '/' + names.length + ')...', 'info');
+    try {
+      const res = await wlAnalyse(co);
+      if (res) {
+        res._input = co;
+        wlAcc = wlAcc.filter(function(x) { return String(x._input || '').toLowerCase() !== co.toLowerCase(); });
+        wlAcc.push(res);
+        wlLog('> ' + co + ': ICP score ' + (res.icp_score || '?') + '%, ' + (res.icp_fit || '?'), res.icp_fit === 'HIGH' ? 'ok' : (res.icp_fit === 'LOW' ? 'warn' : ''));
+      } else {
+        failed.push(co); wlLog('> ' + co + ': could not read the result', 'warn');
+      }
+    } catch (e) {
+      failed.push(co); wlLog('> ' + co + ': ' + e.message, 'warn');
+      console.error('Error for ' + co + ':', e);
+    }
+    if (i < names.length - 1) await new Promise(function(r) { setTimeout(r, 6000); });
+  }
+  apiWaitHook = null;
+  wlFailed = failed;
+  wlAcc.sort(function(x, y) { return (y.icp_score || 0) - (x.icp_score || 0); });
+  wlLog('> Done. ' + (names.length - failed.length) + ' of ' + names.length + ' succeeded' + (failed.length ? ', ' + failed.length + ' failed' : ''), failed.length ? 'warn' : 'ok');
+  renderWlResults(wlAcc);
+  try { localStorage.setItem('p2p_wl_results_v1', JSON.stringify(wlAcc)); } catch (e) {}
+  if (failed.length && retryBox) {
+    const rb = document.createElement('button');
+    rb.className = 'wl-add-btn';
+    rb.textContent = 'Retry ' + failed.length + ' failed';
+    rb.onclick = function() { wlRun(wlFailed.slice()); };
+    retryBox.appendChild(rb);
+  }
+  btn.disabled = false; btn.textContent = '⚡ Analyse Companies';
+}
+
+
+async function wlAnalyse(companyName) {
+  const msgs = [{ role:'user', content:`Research this company for Kinshyp ICP fit: "${companyName}"
+
+Tasks:
+1. Find their website/domain
+2. Search for recent signals (last ${SIG_MONTHS} months, after ${SIG_CUT_ISO}): site:crn.com OR site:channelweb.co.uk OR site:channelfutures.com OR site:canalys.com "${companyName}" after:${SIG_CUT_ISO}
+3. Check LinkedIn for channel/partnerships job postings
+4. Check for funding rounds mentioning channel or international expansion
+5. Look for explicit channel intent: "building partner program" "looking for resellers" "VAR program" "channel partners"
+6. Check their website for a partner page
+7. Score against Kinshyp ICP: B2B SaaS, $2M–$50M ARR, building channel, expanding Asia/EU/Middle East
+
+Return ONLY raw JSON starting with {` }];
+
+  const CFG = {
+    model:'claude-sonnet-4-20250514', max_tokens:4000, system:WL_SYS,
+    tools:[{ type:'web_search_20250305', name:'web_search', max_uses:5 }]
+  };
+
+  let finalText = '';
+  let turns = 0;
+  while (turns < 8) {
+    turns++;
+    const res = await apiFetch('https://api.anthropic.com/v1/messages', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({...CFG, messages:msgs})
+    });
+    if (!res.ok) throw new Error('API '+res.status+(res.status===429?' (rate limit, retried several times)':''));
+    const data = await res.json();
+    for (const b of data.content) { if(b.type==='text') finalText+=b.text; }
+    if (data.stop_reason==='end_turn') break;
+    if (data.stop_reason==='pause_turn') { msgs.push({role:'assistant',content:data.content}); continue; }
+    if (data.stop_reason==='tool_use') {
+      msgs.push({role:'assistant',content:data.content});
+      const tr=data.content.filter(b=>b.type==='tool_use').map(b=>({type:'tool_result',tool_use_id:b.id,content:Array.isArray(b.content)?b.content.map(c=>c.text||'').join(' '):(b.content||'done')}));
+      if(tr.length) msgs.push({role:'user',content:tr}); else break;
+    } else break;
+  }
+
+  // Parse — robust multi-strategy
+  function repairJson(txt) {
+    if (!txt) return null;
+    // Strip markdown
+    let c = txt.replace(/```json\s*/gi,'').replace(/```/g,'')
+               .replace(/\*\*([^*]+)\*\*/g,'$1').trim();
+    // Strategy 1: direct
+    try { return JSON.parse(c); } catch(e1){}
+    // Strategy 2: find outermost {}
+    const s=c.indexOf('{'), e=c.lastIndexOf('}');
+    if(s>-1&&e>s){
+      try { return JSON.parse(c.substring(s,e+1)); } catch(e2){}
+      // Strategy 3: fix trailing commas before } or ]
+      try {
+        const fixed = c.substring(s,e+1)
+          .replace(/,\s*}/g,'}')
+          .replace(/,\s*]/g,']');
+        return JSON.parse(fixed);
+      } catch(e3){}
+      // Strategy 4: escape unescaped quotes inside string values
+      try {
+        const fixed2 = c.substring(s,e+1)
+          .replace(/:\s*"((?:[^"\\]|\\.)*)"/g, function(match, val) {
+            return ': "' + val.replace(/(?<!\\)"/g, '\\"') + '"';
+          })
+          .replace(/,\s*}/g,'}').replace(/,\s*]/g,']');
+        return JSON.parse(fixed2);
+      } catch(e4){}
+    }
+    // Strategy 5: extract just the first complete object
+    try {
+      let depth=0, inStr=false, esc=false, start=-1;
+      for(let i=0;i<c.length;i++){
+        const ch=c[i];
+        if(esc){esc=false;continue;}
+        if(ch==='\\'){esc=true;continue;}
+        if(ch==='"'){inStr=!inStr;continue;}
+        if(inStr) continue;
+        if(ch==='{'){if(start===-1)start=i;depth++;}
+        else if(ch==='}'){depth--;if(depth===0&&start>-1){return JSON.parse(c.substring(start,i+1));}}
+      }
+    } catch(e5){}
+    console.error('All parse strategies failed:', txt.substring(0,300));
+    return null;
+  }
+  const result = repairJson(finalText);
+  if (result) return result;
+  return null;
+}
+
+function renderWlResults(results) {
+  wlLast = results;
+  const div = document.getElementById('wlResults');
+  if (!results.length) { div.innerHTML='<div class="empty"><div class="empty-ttl">No results</div></div>'; return; }
+
+  div.innerHTML = `<div style="font-family:'Syne',sans-serif;font-size:13px;font-weight:700;margin-bottom:14px;">
+    <span style="color:var(--acc);">${results.filter(r=>r.icp_fit==='HIGH').length} HIGH</span> ·
+    <span style="color:#e0c000;">${results.filter(r=>r.icp_fit==='MED').length} MED</span> ·
+    <span style="color:#ff4444;">${results.filter(r=>r.icp_fit==='LOW').length} LOW</span>
+    ICP fit · ${results.length} companies analysed
+  </div>` + results.map((r,i) => {
+    const fit = (r.icp_fit||'').toUpperCase();
+    const fitCls = fit==='HIGH'?'fit-high':fit==='MED'?'fit-med':'fit-low';
+    const pctCls = fit==='HIGH'?'icp-high':fit==='MED'?'icp-med':'icp-low';
+    const vCls = fit==='HIGH'?'v-high':fit==='MED'?'v-med':'v-low';
+    const actionClr = (r.recommended_action||'').toLowerCase().includes('pursue')?'var(--acc)':(r.recommended_action||'').toLowerCase().includes('monitor')?'#e0c000':'#ff4444';
+
+    // Signals
+    const sigs = (r.signals_found||[]).slice(0,8);
+    const sigHtml = sigs.length ? `
+      <div class="sig-found">
+        <div class="sig-found-ttl">Signals checked</div>
+        ${sigs.map(s=>`<div class="sig-item"><div class="sig-dot ${s.found?'found':'missing'}"></div><div><strong style="color:${s.found?'var(--txt)':'var(--mut)'};">${s.signal}</strong>${s.detail&&s.detail!=='null'?`<br><span style="font-size:10px;color:var(--mut);">${s.detail}</span>`:''}</div></div>`).join('')}
+      </div>` : '';
+
+    const srcHtml = r.signal_source_url && r.signal_source_url!=='null'
+      ? `<a href="${r.signal_source_url}" target="_blank" class="src-link">📰 ${r.signal_source_name||'Source'} ↗</a>` : '';
+
+    const intentHtml = r.explicit_channel_intent && r.explicit_channel_intent!=='null'
+      ? `<div class="intent-box"><strong>🎯 Explicit Channel Intent —</strong> ${r.explicit_channel_intent}</div>` : '';
+
+    const contactHtml = r.top_contact && r.top_contact.name && r.top_contact.name!=='null' ? `
+      <div class="cbox" style="margin-bottom:11px;">
+        <div class="cn">${r.top_contact.name}</div>
+        <div class="ct">${r.top_contact.title||''}</div>
+        <div class="clinks" style="margin-top:6px;">
+          <a href="https://www.google.com/search?q=${encodeURIComponent('site:linkedin.com/in "'+r.top_contact.name+'" '+(r.company||''))}" target="_blank" class="cl cl-li">👤 Google</a>
+          <a href="https://www.lusha.com/search/person/?firstName=${encodeURIComponent((r.top_contact.name||'').split(' ')[0])}&lastName=${encodeURIComponent((r.top_contact.name||'').split(' ').slice(1).join(' '))}&company=${encodeURIComponent(r.company||'')}" target="_blank" class="cl cl-lu">⚡ Lusha</a>
+          ${r.top_contact.email&&r.top_contact.email!=='null'?`<a href="mailto:${r.top_contact.email}" class="cl cl-em">✉ ${r.top_contact.email}</a>`:''}
+        </div>
+      </div>` : '';
+
+    return `<div class="wl-card ${fitCls}" style="animation-delay:${i*.1}s">
+      <div class="wl-card-top">
+        <div>
+          <div class="wl-co">${r.company||'—'}</div>
+          <div class="wl-domain"><a href="https://${r.domain||''}" target="_blank" style="color:var(--acc2);text-decoration:none;">${r.domain||'domain unknown'}</a> · ${r.vertical||'—'} · ${r.hq||'—'}</div>
+        </div>
+        <div class="icp-score">
+          <div class="icp-pct ${pctCls}">${r.icp_score||0}%</div>
+          <div class="icp-lbl">ICP fit</div>
+        </div>
+      </div>
+      <div class="wl-meta">
+        <div class="wl-mi"><div class="wl-mil">ARR</div><div class="wl-miv">${r.arr_estimate||'unknown'}</div></div>
+        <div class="wl-mi"><div class="wl-mil">Stage</div><div class="wl-miv">${r.stage||'—'}</div></div>
+        <div class="wl-mi"><div class="wl-mil">Signal Date</div><div class="wl-miv">${r.signal_date||'—'}</div></div>
+      </div>
+      <div class="icp-verdict ${vCls}"><strong>${fit} FIT —</strong> ${r.icp_verdict||'No verdict available'}</div>
+      ${intentHtml}
+      ${srcHtml ? `<div style="margin-bottom:11px;">${srcHtml}</div>` : ''}
+      ${sigHtml}
+      ${contactHtml}
+      <div style="font-size:11px;padding:8px 11px;border-radius:5px;margin-bottom:11px;background:var(--sur2);border:1px solid var(--bor);">
+        <strong style="color:${actionClr};">→ ${r.recommended_action||'—'}</strong>
+      </div>
+      <div class="wl-actions">
+        <button class="ab ab-pur" onclick="liFlagWatch(${i})">📌 Flag for outreach</button>
+        ${r.partner_program_url&&r.partner_program_url!=='null'?`<a href="${r.partner_program_url}" target="_blank" class="ab ab-grn">Partner Page ↗</a>`:''}
+        <a href="https://www.google.com/search?q=${encodeURIComponent((r.company||'')+' channel partner program 2026')}&tbs=qdr:m6" target="_blank" class="ab">News ↗</a>
+        ${r.domain?`<a href="https://${r.domain}" target="_blank" class="ab">Website ↗</a>`:''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// Load saved watchlist on startup
+wlLoadSaved();
+// Restore previous results if any
+try {
+  const saved = localStorage.getItem('p2p_wl_results_v1');
+  if (saved) { const r=JSON.parse(saved); if(r.length) renderWlResults(r); }
+} catch(e){}
+
+// ─── CSV EXPORT ───────────────────────────────────────────
+function expCSV() {
+  if (!pData.length) return;
+  const h=['Company','HQ','Vertical','ARR','Markets','Partner Program','Signal','Signal Date','Source','Source URL','Contact','Title','Email','Score','Stage'];
+  const r=pData.map(p=>[p.company,p.hq,p.vertical,p.arr_estimate,(p.target_markets||[]).join('; '),p.partner_program,p.expansion_signal,p.signal_date,p.signal_source_name,p.signal_source_url,p.contact_name,p.contact_title,p.contact_email_guess,p.score,p.stage].map(v=>`"${(v||'').replace(/"/g,'""')}"`).join(','));
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([[h.join(','),...r].join('\n')],{type:'text/csv'}));
+  a.download='kinshyp-prospects.csv'; a.click();
+}
+refreshKeyBadge();
+try{var sw=document.getElementById('sigWin');if(sw)sw.textContent=SIG_CUT_STR+' to '+SIG_TOD_STR+' (last '+SIG_MONTHS+' months)';}catch(e){}
+</script>
+</body>
+</html>
